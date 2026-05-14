@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class LoginController {
+  final AuthService _authService = AuthService();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  Map<String, String> login() {
+  Future<Map<String, String>> login() async {
     String email = emailController.text.trim();
     String password = passwordController.text.trim();
 
@@ -26,9 +29,23 @@ class LoginController {
       return errors;
     }
 
-    print("Login OK : $email / $password");
+    try {
+      await _authService.login(email: email, password: password);
 
-    return {};
+      return {};
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        errors["email"] = "Utilisateur non trouvé";
+      } else if (e.code == 'wrong-password') {
+        errors["password"] = "Mot de passe incorrect";
+      } else {
+        errors["general"] = "Erreur de connexion : ${e.message}";
+      }
+      return errors;
+    } catch (e) {
+      errors["general"] = "Erreur de connexion : ${e.toString()}";
+      return errors;
+    }
   }
 
   bool validateEmail(String email) {

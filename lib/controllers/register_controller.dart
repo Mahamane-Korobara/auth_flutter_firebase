@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart'; // Importe ton service
+import 'package:firebase_auth/firebase_auth.dart';
 
 class RegisterController {
+  final AuthService _authService = AuthService();
   final TextEditingController firstNameController = TextEditingController();
   final TextEditingController lastNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
@@ -8,7 +11,7 @@ class RegisterController {
   final TextEditingController confirmPasswordController =
       TextEditingController();
 
-  Map<String, String> register() {
+  Future<Map<String, String>> register() async {
     String firstName = firstNameController.text.trim();
     String lastName = lastNameController.text.trim();
     String email = emailController.text.trim();
@@ -47,9 +50,26 @@ class RegisterController {
       return errors;
     }
 
-    print("Register OK : $firstName $lastName / $email / $password");
+    try {
+      await _authService.register(
+        email: email,
+        password: password,
+        firstName: firstName,
+        lastName: lastName,
+      );
 
-    return {};
+      return {};
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') {
+        errors["email"] = "Email déjà utilisé";
+      } else {
+        errors["general"] = "Erreur d'inscription : ${e.message}";
+      }
+      return errors;
+    } catch (e) {
+      errors["general"] = "Erreur d'inscription : ${e.toString()}";
+      return errors;
+    }
   }
 
   bool validateEmail(String email) {

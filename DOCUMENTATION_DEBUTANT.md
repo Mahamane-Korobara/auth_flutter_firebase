@@ -1,39 +1,143 @@
-# 📚 Documentation Complète - Guide pour Débutants
+# Documentation Complete - Guide pour Debutant
 
-## Table des matières
+## Table des matieres
 
-1. [Introduction à votre application](#introduction)
-2. [Fichier main.dart](#fichier-maindart)
-3. [Fichier login_screen.dart](#fichier-login_screendart)
-4. [Fichier login_controller.dart](#fichier-login_controllerdart)
-5. [Fichier register_screen.dart](#fichier-register_screendart)
-6. [Fichier register_controller.dart](#fichier-register_controllerdart)
-7. [Widgets réutilisables](#widgets-réutilisables)
-8. [Concepts clés à comprendre](#concepts-clés)
-9. [Comment fonctionne l'application](#comment-fonctionne-lapplication)
-
----
-
-## Introduction à votre application
-
-Vous avez une **application mobile Flutter** qui contient deux fichiers principaux :
-
-- **main.dart** : Le point d'entrée de l'application (comme la porte d'entrée)
-- **login_screen.dart** : L'écran de connexion que les utilisateurs verront
-
-Cette documentation vous explique comment tout fonctionne ensemble.
+1. Introduction
+2. Structure du projet
+3. Architecture generale
+4. `main.dart`
+5. `login_screen.dart`
+6. `login_controller.dart`
+7. `register_screen.dart`
+8. `register_controller.dart`
+9. `auth_service.dart`
+10. `home_screen.dart`
+11. `custom_input.dart`
+12. `custom_button.dart`
+13. Le loading : screen vs controller vs service vs Firebase
+14. Resume du flux complet
 
 ---
 
-## Fichier main.dart
+## 1. Introduction
 
-### 📄 Fichier complet
+Cette application Flutter permet :
+
+- de creer un compte
+- de se connecter
+- d'enregistrer des informations utilisateur dans Firebase
+- d'afficher une page d'accueil apres connexion
+- de se deconnecter
+
+Le projet utilise :
+
+- Flutter pour l'interface
+- Firebase Auth pour la connexion et l'inscription
+- Cloud Firestore pour stocker le profil utilisateur
+
+Le but de cette documentation est de t'expliquer :
+
+- le role de chaque fichier
+- les widgets utilises
+- les fonctions importantes
+- pourquoi telle chose est utilisee
+- comment les fichiers travaillent ensemble
+
+---
+
+## 2. Structure du projet
+
+```text
+└── lib
+    ├── controllers
+    │   ├── login_controller.dart
+    │   └── register_controller.dart
+    ├── models
+    ├── screens
+    │   ├── home_screen.dart
+    │   ├── login_screen.dart
+    │   └── register_screen.dart
+    ├── services
+    │   └── auth_service.dart
+    ├── utils
+    ├── widgets
+    │   ├── custom_button.dart
+    │   └── custom_input.dart
+    ├── firebase_options.dart
+    └── main.dart
+```
+
+### Role de chaque dossier
+
+| Dossier | Role |
+|---|---|
+| `screens/` | Les pages visibles de l'application |
+| `controllers/` | La logique des formulaires |
+| `services/` | Les appels a Firebase |
+| `widgets/` | Les composants reutilisables |
+| `models/` | Les modeles de donnees, pour plus tard |
+| `utils/` | Les fonctions utilitaires, pour plus tard |
+
+### Pourquoi cette organisation est utile
+
+Au lieu de tout mettre dans un seul fichier :
+
+- `screen` affiche
+- `controller` valide et decide
+- `service` communique avec Firebase
+- `widget` reutilisable evite la repetition
+
+Cette separation rend le code plus propre et plus facile a maintenir.
+
+---
+
+## 3. Architecture generale
+
+Dans ce projet, le chemin normal est :
+
+```text
+Utilisateur -> Screen -> Controller -> Service -> Firebase
+```
+
+Puis le resultat revient dans l'autre sens :
+
+```text
+Firebase -> Service -> Controller -> Screen -> Interface
+```
+
+### Exemple avec la connexion
+
+1. l'utilisateur clique sur "Se connecter"
+2. `LoginPage` appelle `handleLogin()`
+3. `handleLogin()` appelle `loginController.login()`
+4. `LoginController` valide les champs
+5. `LoginController` appelle `_authService.login(...)`
+6. `AuthService` appelle Firebase Auth
+7. Firebase renvoie succes ou erreur
+8. l'ecran affiche les erreurs ou navigue vers `HomeScreen`
+
+---
+
+## 4. `main.dart`
+
+`main.dart` est le point d'entree de l'application.
+
+### Code actuel
 
 ```dart
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const MyApp());
 }
 
@@ -42,289 +146,142 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(home: const LoginPage());
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: const LoginPage(),
+      routes: {
+        '/login': (context) => const LoginPage(),
+        '/home': (context) => const HomeScreen(),
+      },
+    );
   }
 }
 ```
 
-### 🔍 Explication ligne par ligne
+### Explication
 
-#### 1️⃣ **Ligne 1 et 2 : Les imports**
+#### `void main() async`
+
+`main()` est la premiere fonction executee au lancement de l'application.
+
+Le mot `async` est necessaire parce qu'on utilise `await` pour attendre l'initialisation de Firebase.
+
+#### `WidgetsFlutterBinding.ensureInitialized()`
+
+Cette ligne prepare Flutter avant d'executer certaines operations asynchrones au demarrage.
+
+Pourquoi c'est necessaire ici ?
+
+Parce que Firebase doit etre initialise avant que l'application ne commence a utiliser ses services.
+
+#### `await Firebase.initializeApp(...)`
+
+Cette ligne connecte ton application Flutter a Firebase.
+
+Sans elle :
+
+- l'inscription ne marcherait pas
+- la connexion ne marcherait pas
+- Firestore ne marcherait pas
+
+#### `DefaultFirebaseOptions.currentPlatform`
+
+Cette configuration vient de `firebase_options.dart`.
+Elle contient les parametres Firebase adaptes a Android, iOS, web, etc.
+
+#### `runApp(const MyApp())`
+
+Cette ligne lance l'application et affiche le widget principal.
+
+#### `MaterialApp`
+
+`MaterialApp` sert a :
+
+- definir l'application globale
+- gerer la navigation
+- fournir le style Material Design
+
+#### `home: const LoginPage()`
+
+Cela veut dire que le premier ecran affiche sera la page de connexion.
+
+#### `routes`
 
 ```dart
-import 'package:flutter/material.dart';
-import 'screens/login_screen.dart';
-```
-
-- **`import`** = "importer" ou "charger"
-- **`package:flutter/material.dart`** = Les composants visuels de base de Flutter (boutons, textes, etc.)
-- **`screens/login_screen.dart`** = On charge notre écran de connexion depuis le dossier `screens`
-
-💡 **Analogie** : C'est comme dire "J'ai besoin des briques (Material) et de mes plans de construction (LoginPage)"
-
-#### 2️⃣ **Ligne 4 et 5 : La fonction principale**
-
-```dart
-void main() {
-  runApp(const MyApp());
+routes: {
+  '/login': (context) => const LoginPage(),
+  '/home': (context) => const HomeScreen(),
 }
 ```
 
-- **`void main()`** = La fonction principale qui démarre quand l'app lance
-- **`runApp()`** = Lance l'application
-- **`const MyApp()`** = Crée un objet MyApp (c'est notre app)
+Ces routes permettent de naviguer avec un nom simple.
 
-💡 **Analogie** : C'est comme appuyer sur le bouton "Démarrer" d'un ordinateur
-
-#### 3️⃣ **Ligne 7 à 9 : Création de la classe MyApp**
+Exemple :
 
 ```dart
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+Navigator.pushReplacementNamed(context, '/home');
 ```
 
-- **`class MyApp`** = On crée une nouvelle classe appelée "MyApp"
-- **`extends StatelessWidget`** = Notre app est un "Widget sans état" (simple, sans données qui changent)
-- **`const MyApp({super.key})`** = Le constructeur (la façon de créer MyApp)
+### Pourquoi `pushReplacementNamed` est pratique
 
-💡 **Analogie** : Une classe est comme un plan pour fabriquer quelque chose. Un StatelessWidget est un objet visuel qui ne change pas.
+Au lieu d'empiler un nouvel ecran en gardant l'ancien, on remplace l'ecran actuel.
 
-#### 4️⃣ **Ligne 11 à 15 : Construire l'interface**
+Dans ce projet :
 
-```dart
-@override
-Widget build(BuildContext context) {
-  return MaterialApp(home: const LoginPage());
-}
-```
+- apres connexion, on remplace login par home
+- apres deconnexion, on remplace home par login
 
-- **`@override`** = On remplace une méthode existante
-- **`Widget build()`** = Construit l'interface visuelle
-- **`MaterialApp`** = L'application utilise le style Material Design (moderne, professionnel)
-- **`home: const LoginPage()`** = La page d'accueil affiche notre LoginPage
-
-💡 **Analogie** : C'est comme décorer votre maison. MaterialApp est votre thème de décoration, et LoginPage est la première pièce que les visiteurs verront.
+Cela evite un mauvais retour arriere.
 
 ---
 
-## Fichier login_screen.dart (Version 2.0 - Améliorée)
+## 5. `login_screen.dart`
 
-### 📄 Fichier complet
+Ce fichier contient l'ecran de connexion.
+
+### Code important
 
 ```dart
-import 'package:flutter/material.dart';
-import 'package:my_app/controllers/login_controller.dart';
-import 'package:my_app/widgets/custom_input.dart';
-import 'package:my_app/screens/register_screen.dart';
-import 'package:my_app/widgets/custom_button.dart';
-import 'package:flutter/gestures.dart';
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
-
-class _LoginPageState extends State<LoginPage> {
-  final LoginController loginController = LoginController();
-
-  String emailError = '';
-  String passwordError = '';
-
-  @override
-  void dispose() {
-    loginController.dispose();
-    super.dispose();
-  }
-
-  void handleLogin() {
-    final errors = loginController.login();
-
-    setState(() {
-      emailError = errors['email'] ?? '';
-      passwordError = errors['password'] ?? '';
-    });
-
-    if (errors.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Connexion réussie")));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 40),
-
-              const Text(
-                'Connectez-vous pour continuer',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 30),
-
-              CustomInput(
-                label: "Email",
-                controller: loginController.emailController,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-              ),
-
-              if (emailError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    emailError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-
-              const SizedBox(height: 20),
-
-              CustomInput(
-                label: "Mot de passe",
-                controller: loginController.passwordController,
-                obscureText: true,
-              ),
-
-              if (passwordError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    passwordError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-
-              const SizedBox(height: 30),
-
-              CustomButton(text: "Se connecter", onPressed: handleLogin),
-              const SizedBox(height: 30),
-
-              Center(
-                child: RichText(
-                  text: TextSpan(
-                    text: "Je n'ai pas de compte 🤨 ",
-                    style: const TextStyle(color: Colors.black),
-                    children: [
-                      TextSpan(
-                        text: "Dans ce cas je le créé",
-                        style: const TextStyle(
-                          color: Color.fromARGB(255, 135, 47, 194),
-                          fontWeight: FontWeight.bold,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => RegisterPage(),
-                              ),
-                            );
-                          },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 ```
 
-### 🔍 Explication détaillée
+### Pourquoi `StatefulWidget`
 
-#### 🔄 **Changement majeur : StatelessWidget → StatefulWidget**
+Parce que cet ecran doit changer pendant l'execution.
 
-**Avant (simple) :**
+Exemples :
 
-```dart
-class LoginPage extends StatelessWidget {
-```
+- afficher un message d'erreur
+- afficher ou retirer le loading
+- desactiver le bouton pendant la connexion
 
-**Après (dynamique) :**
+Un `StatelessWidget` ne suffit pas pour ce besoin.
 
-```dart
-class LoginPage extends StatefulWidget {
-  @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> {
-```
-
-**Pourquoi ce changement ?**
-
-- **StatelessWidget** = Un widget immutable, ne change jamais (comme une photo)
-- **StatefulWidget** = Un widget mutable, peut changer (comme une vidéo)
-
-Nous avons besoin d'un **StatefulWidget** car :
-
-- L'écran affiche/masque des messages d'erreur (qui changent)
-- Les données de l'utilisateur changent au fur et à mesure qu'il tape
-- Nous avons besoin de `setState()` pour mettre à jour l'affichage
-
-💡 **Analogie** : C'est comme un écran de cinéma qui affiche différentes scènes selon les actions des spectateurs.
-
----
-
-#### 1️⃣ **Imports (Lignes 1-6)**
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:my_app/controllers/login_controller.dart';
-import 'package:my_app/widgets/custom_input.dart';
-import 'package:my_app/screens/register_screen.dart';
-import 'package:my_app/widgets/custom_button.dart';
-import 'package:flutter/gestures.dart';
-```
-
-On importe tous les fichiers nécessaires :
-
-- **login_controller** = Gère la validation et la logique de connexion
-- **custom_input** = Champ de saisie réutilisable (Email et Mot de passe)
-- **custom_button** = Bouton réutilisable
-- **register_screen** = Page d'inscription
-- **gestures** = Pour détecter les gestes/clics sur le texte
-
-**Pourquoi ?** Cela suit le principe **DRY** (Don't Repeat Yourself = Ne pas répéter le code)
-
----
-
-#### 2️⃣ **Initialiser le Controller (Lignes 15-17)**
+### Variables principales
 
 ```dart
 final LoginController loginController = LoginController();
 
 String emailError = '';
 String passwordError = '';
+String generalError = '';
+bool isLoading = false;
 ```
 
-**Explication :**
+### Role de ces variables
 
-- **loginController** = Objet qui gère la validation de l'email et du mot de passe pour la connexion
-- **emailError** = Variable pour stocker l'erreur d'email à afficher
-- **passwordError** = Variable pour stocker l'erreur de mot de passe à afficher
+- `loginController` : contient la logique du formulaire
+- `emailError` : erreur du champ email
+- `passwordError` : erreur du champ mot de passe
+- `generalError` : erreur globale
+- `isLoading` : indique qu'une requete est en cours
 
-**Pourquoi ?** Nous séparons la **logique** (validation) de la **présentation** (interface)
-
-💡 **Analogie** : loginController est comme un formulaire que quelqu'un remplissait, et emailError/passwordError sont comme les notes d'erreur sur le formulaire.
-
----
-
-#### 3️⃣ **Fonction dispose (Lignes 19-24)**
+### Pourquoi `dispose()` est present
 
 ```dart
 @override
@@ -334,99 +291,86 @@ void dispose() {
 }
 ```
 
-**Qu'est-ce que dispose() ?**
+Le `LoginController` contient des `TextEditingController`.
+Ils doivent etre liberes quand l'ecran disparait.
 
-- S'exécute quand on quitte l'écran
-- Libère la mémoire (nettoie les ressources)
-
-**Pourquoi loginController.dispose() ?**
-
-- Les TextEditingControllers utilisent la mémoire
-- Si on ne les libère pas, on gaspille les ressources
-
-💡 **Analogie** : C'est comme éteindre la lumière et fermer la porte quand on sort d'une pièce.
-
----
-
-#### 4️⃣ **Fonction handleLogin (Lignes 26-38)**
+### Fonction `handleLogin()`
 
 ```dart
-void handleLogin() {
-  final errors = loginController.login();
+Future<void> handleLogin() async {
+  setState(() {
+    isLoading = true;
+    emailError = '';
+    passwordError = '';
+    generalError = '';
+  });
+
+  final errors = await loginController.login();
+
+  if (!mounted) return;
 
   setState(() {
     emailError = errors['email'] ?? '';
     passwordError = errors['password'] ?? '';
+    generalError = errors['general'] ?? '';
+    isLoading = false;
   });
 
   if (errors.isEmpty) {
-    ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text("Connexion réussie")));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Connexion réussie ✅")),
+    );
+
+    Navigator.pushReplacementNamed(context, '/home');
   }
 }
 ```
 
-**Étape par étape :**
+### Explication pas a pas
 
-**Ligne 1 : Appel de la validation**
+#### 1. `setState(...)` au debut
 
-```dart
-final errors = loginController.login();
-```
+On met :
 
-- Appelle la fonction `login()` du controller
-- Récupère un dictionnaire avec les erreurs (vide si pas d'erreurs)
+- `isLoading = true`
+- les erreurs a vide
 
-**Ligne 3 : setState() - Mettre à jour l'interface**
+Pourquoi ?
 
-```dart
-setState(() {
-  emailError = errors['email'] ?? '';
-  passwordError = errors['password'] ?? '';
-});
-```
+- pour afficher le spinner
+- pour desactiver le bouton
+- pour supprimer les anciens messages d'erreur
 
-- **setState()** = Dit à Flutter "quelque chose a changé, rafraîchis l'écran"
-- **errors['email'] ?? ''** = Si la clé 'email' existe, use sa valeur, sinon utilise ''
-- Flutter met à jour l'affichage avec les nouvelles erreurs
+#### 2. `await loginController.login()`
 
-**Ligne 8 : Vérifier s'il y a des erreurs**
+Le screen ne parle pas directement a Firebase.
+Il demande au controller de faire le travail.
 
-```dart
-if (errors.isEmpty) {
-  ScaffoldMessenger.of(context)
-    .showSnackBar(const SnackBar(content: Text("Connexion réussie")));
-}
-```
+#### 3. `if (!mounted) return;`
 
-- Si `errors` est vide (pas d'erreurs), la connexion est valide
-- **SnackBar** = Notification qui apparaît en bas de l'écran
-- Affiche "Connexion réussie"
+Si l'utilisateur quitte la page pendant l'attente, on evite d'appeler `setState()` sur un widget deja detruit.
 
-**Pourquoi cette structure ?**
+#### 4. Deuxieme `setState(...)`
 
-- On valide d'abord
-- On affiche les erreurs (s'il y en a)
-- On affiche un succès (si pas d'erreurs)
+Quand la reponse revient :
 
----
+- on affiche les erreurs
+- on remet `isLoading = false`
 
-#### 5️⃣ **Titre avec style (Ligne 59-60)**
+#### 5. `SnackBar`
+
+Si `errors.isEmpty`, cela veut dire que la connexion a reussi.
+On affiche donc un message rapide en bas de l'ecran.
+
+#### 6. Navigation
 
 ```dart
-const Text(
-  'Connectez-vous pour continuer',
-  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-),
+Navigator.pushReplacementNamed(context, '/home');
 ```
 
-- **fontSize: 22** = Taille du texte
-- **fontWeight: FontWeight.bold** = Texte en gras
-- Plus attrayant que le texte normal
+Cela remplace la page login par la page home.
 
----
-
-#### 6️⃣ **Champs CustomInput (Lignes 64-73 et 77-81)**
+### Champs de formulaire
 
 ```dart
 CustomInput(
@@ -435,7 +379,15 @@ CustomInput(
   keyboardType: TextInputType.emailAddress,
   autocorrect: false,
 ),
+```
 
+### Pourquoi ce `CustomInput` est utile
+
+Il reutilise le meme composant de champ au lieu de recrire un `TextFormField` complet a chaque fois.
+
+### Affichage conditionnel des erreurs
+
+```dart
 if (emailError.isNotEmpty)
   Padding(
     padding: const EdgeInsets.only(top: 6),
@@ -446,183 +398,61 @@ if (emailError.isNotEmpty)
   ),
 ```
 
-**Pourquoi CustomInput au lieu de TextFormField direct ?**
+On n'affiche l'erreur que si elle existe.
 
-- Code réutilisable (utilisé pour Email ET Mot de passe)
-- Plus facile à modifier (une seule place)
-- Interface cohérente
-
-**Explication des paramètres :**
-
-- **controller** = Récupère ce que l'utilisateur tape
-- **keyboardType: TextInputType.emailAddress** = Clavier optimisé pour email (affiche @ par défaut)
-- **autocorrect: false** = Ne pas corriger automatiquement les emails
-- **obscureText: true** (pour le mot de passe) = Cache les caractères
-
-**Affichage de l'erreur :**
-
-- **if (emailError.isNotEmpty)** = Affiche l'erreur seulement si elle existe
-- Texte en rouge pour alerter l'utilisateur
-- Pas de texte d'erreur vide qui prend de la place
-
----
-
-#### 7️⃣ **CustomButton (Ligne 87)**
+### Bouton de connexion
 
 ```dart
-CustomButton(text: "Se connecter", onPressed: handleLogin),
-```
-
-- **onPressed: handleLogin** = Quand on clique, appelle la fonction handleLogin
-- Plus flexible qu'un ElevatedButton directement
-
----
-
-#### 8️⃣ **Lien cliquable vers l'inscription (Lignes 91-114)**
-
-```dart
-Center(
-  child: RichText(
-    text: TextSpan(
-      text: "Je n'ai pas de compte 🤨 ",
-      style: const TextStyle(color: Colors.black),
-      children: [
-        TextSpan(
-          text: "Dans ce cas je le créé",
-          style: const TextStyle(
-            color: Color.fromARGB(255, 135, 47, 194),
-            fontWeight: FontWeight.bold,
-          ),
-          recognizer: TapGestureRecognizer()
-            ..onTap = () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => RegisterPage(),
-                ),
-              );
-            },
-        ),
-      ],
-    ),
-  ),
+CustomButton(
+  text: isLoading ? "Connexion..." : "Se connecter",
+  onPressed: isLoading ? null : handleLogin,
+  isLoading: isLoading,
 ),
 ```
 
-**Qu'est-ce que RichText ?**
+### Ce qu'il faut comprendre ici
 
-- Un texte avec plusieurs styles différents
-- Première partie : noire et normale
-- "Dans ce cas je le créé" : violette et cliquable
+- le texte change pendant le chargement
+- le bouton est desactive si `isLoading` est vrai
+- `CustomButton` affiche aussi un spinner grace a `isLoading`
 
-**TapGestureRecognizer :**
-
-- Détecte un clic sur une partie du texte
-- **onTap** = Fonction à exécuter quand on clique
-
-**Navigator.push() :**
-
-- Navigue vers la RegisterPage
-- Ajoute la nouvelle page "par-dessus" la page actuelle
-- L'utilisateur peut revenir en arrière
-
----
-
-## Fichier login_controller.dart (Nouveau)
-
-### 📄 Fichier complet
+### Lien vers l'inscription
 
 ```dart
-import 'package:flutter/material.dart';
-
-class LoginController {
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-
-  Map<String, String> login() {
-    String email = emailController.text.trim();
-    String password = passwordController.text.trim();
-
-    Map<String, String> errors = {};
-
-    if (email.isEmpty) {
-      errors["email"] = "Email requis";
-    } else if (!validateEmail(email)) {
-      errors["email"] = "Format email invalide";
-    }
-
-    if (password.isEmpty) {
-      errors["password"] = "Mot de passe requis";
-    } else if (!validatePassword(password)) {
-      errors["password"] = "Min 6 caractères";
-    }
-
-    if (errors.isNotEmpty) {
-      return errors;
-    }
-
-    print("Login OK : $email / $password");
-
-    return {};
-  }
-
-  bool validateEmail(String email) {
-    return email.contains("@");
-  }
-
-  bool validatePassword(String password) {
-    return password.length >= 6;
-  }
-
-  void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
-  }
-}
+Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (context) => const RegisterPage(),
+  ),
+);
 ```
 
-### 🔍 Explication détaillée
-
-#### 📚 **C'est quoi un Controller ?**
-
-Un **Controller** est un objet qui gère la **logique métier** (la logique de l'application) séparé de l'**interface visuelle**.
-
-**Avantages :**
-
-- Code plus organisé
-- Logique réutilisable
-- Facile à tester
-- Respect du pattern MVC (Model-View-Controller)
-
-💡 **Analogie** : Si votre application était un restaurant, le Controller serait la cuisine, et la UI serait la salle de restaurant.
+Ici, on ouvre l'ecran d'inscription par-dessus l'ecran de connexion.
 
 ---
 
-#### 1️⃣ **Créer les TextEditingControllers (Lignes 3-4)**
+## 6. `login_controller.dart`
+
+Ce fichier contient la logique metier de la connexion.
+
+### Code important
 
 ```dart
+final AuthService _authService = AuthService();
 final TextEditingController emailController = TextEditingController();
 final TextEditingController passwordController = TextEditingController();
 ```
 
-**Qu'est-ce qu'un TextEditingController ?**
+### Pourquoi ces variables existent
 
-- Objet qui gère un champ de texte
-- Permet de **récupérer** le texte que l'utilisateur tape
-- Permet de **modifier** ou **effacer** le texte du champ
+- `_authService` : pour appeler Firebase via le service
+- `emailController` : pour lire le champ email
+- `passwordController` : pour lire le champ mot de passe
 
-**Pourquoi pas juste une variable String ?**
-
-- String est statique (une photo)
-- TextEditingController est dynamique (une vidéo)
-- Il capte les changements en temps réel
-
----
-
-#### 2️⃣ **Fonction login() - Valider et retourner les erreurs (Lignes 6-28)**
+### Fonction `login()`
 
 ```dart
-Map<String, String> login() {
+Future<Map<String, String>> login() async {
   String email = emailController.text.trim();
   String password = passwordController.text.trim();
 
@@ -644,229 +474,168 @@ Map<String, String> login() {
     return errors;
   }
 
-  print("Login OK : $email / $password");
-
-  return {};
+  try {
+    await _authService.login(email: email, password: password);
+    return {};
+  } on FirebaseAuthException catch (e) {
+    if (e.code == 'user-not-found') {
+      errors["email"] = "Utilisateur non trouvé";
+    } else if (e.code == 'wrong-password') {
+      errors["password"] = "Mot de passe incorrect";
+    } else {
+      errors["general"] = "Erreur de connexion : ${e.message}";
+    }
+    return errors;
+  } catch (e) {
+    errors["general"] = "Erreur de connexion : ${e.toString()}";
+    return errors;
+  }
 }
 ```
 
-**Étape par étape :**
+### Ce que fait cette fonction
 
-**Ligne 1 : Récupérer le texte tapé**
+1. lit les valeurs du formulaire
+2. supprime les espaces inutiles avec `trim()`
+3. valide les champs
+4. retourne les erreurs si le formulaire est invalide
+5. appelle le service si tout est bon
+6. transforme les erreurs Firebase en messages comprenables
 
-```dart
-String email = emailController.text.trim();
-String password = passwordController.text.trim();
-```
+### Pourquoi `Future<Map<String, String>>`
 
-- **.text** = Récupère le texte du champ
-- **.trim()** = Enlève les espaces au début et à la fin
-- Exemple : " john@example.com " devient "john@example.com"
+- `Future` : parce que la connexion a besoin d'attendre Firebase
+- `Map<String, String>` : parce qu'on veut lier chaque erreur a une cle
 
-**Ligne 2 : Créer un dictionnaire pour les erreurs**
-
-```dart
-Map<String, String> errors = {};
-```
-
-- **Map** = Dictionnaire (clé → valeur)
-- Clé = "email" ou "password"
-- Valeur = message d'erreur
-- Vide au début
-
-**Ligne 3 : Vérifier l'email**
+Exemple :
 
 ```dart
-if (email.isEmpty) {
-  errors["email"] = "Email requis";
-} else if (!validateEmail(email)) {
-  errors["email"] = "Format email invalide";
+{
+  "email": "Email requis",
+  "password": "Min 6 caractères"
 }
 ```
 
-- Si email est vide → erreur "Email requis"
-- Sinon si email invalide → erreur "Format email invalide"
-- **!validateEmail()** = "NON valide" (le ! signifie "not")
+### Pourquoi la validation est dans le controller
 
-**Ligne 4 : Vérifier le mot de passe**
+Le controller est l'endroit ideal pour la logique du formulaire.
 
-```dart
-if (password.isEmpty) {
-  errors["password"] = "Mot de passe requis";
-} else if (!validatePassword(password)) {
-  errors["password"] = "Min 6 caractères";
-}
-```
+Le screen, lui, doit surtout afficher.
 
-- Même logique que l'email
-- Minimum 6 caractères
-
-**Ligne 5 : Retourner les erreurs ou succès**
-
-```dart
-if (errors.isNotEmpty) {
-  return errors;  // Il y a des erreurs
-}
-
-print("Login OK : $email / $password");
-return {};  // Pas d'erreurs (dictionnaire vide)
-```
-
-- Si des erreurs → les retourner au UI
-- Sinon → afficher "Login OK" et retourner dictionnaire vide
-
----
-
-#### 3️⃣ **Fonction validateEmail() (Lignes 30-32)**
+### Fonctions de validation
 
 ```dart
 bool validateEmail(String email) {
   return email.contains("@");
 }
-```
 
-**Qu'est-ce qu'une validation simple ?**
-
-- Vérifie que l'email contient un "@"
-- **.contains("@")** = Retourne true si "@" est présent
-- C'est une validation **basique** (une vraie vérification email est plus complexe)
-
-**Pourquoi c'est ici et pas dans login() ?**
-
-- **Réutilisabilité** : Peut être utilisée ailleurs
-- **Clarté** : Le code est plus lisible
-- **Maintenance** : Si on change la règle, une seule place à modifier
-
----
-
-#### 4️⃣ **Fonction validatePassword() (Lignes 34-36)**
-
-```dart
 bool validatePassword(String password) {
   return password.length >= 6;
 }
 ```
 
-**Explication :**
+Ce sont des regles simples, mais elles montrent bien que la logique metier est separee de l'interface.
 
-- **.length** = Nombre de caractères
-- **>= 6** = Minimum 6 caractères
-- Retourne true si valide, false sinon
+### Fonction `dispose()`
+
+Elle libere les `TextEditingController`.
 
 ---
 
-#### 5️⃣ **Fonction dispose() (Lignes 38-41)**
+## 7. `register_screen.dart`
+
+Ce fichier contient l'ecran d'inscription.
+
+### Pourquoi `StatefulWidget`
+
+Comme pour la connexion, cet ecran doit mettre a jour :
+
+- plusieurs erreurs
+- l'etat de loading
+
+### Variables principales
 
 ```dart
-void dispose() {
-  emailController.dispose();
-  passwordController.dispose();
-}
+final RegisterController registerController = RegisterController();
+
+String firstNameError = '';
+String lastNameError = '';
+String emailError = '';
+String passwordError = '';
+String confirmPasswordError = '';
+String generalError = '';
+bool isLoading = false;
 ```
 
-**Pourquoi dispose() ?**
+### Pourquoi il y a plus d'erreurs ici
 
-- Les TextEditingControllers utilisent de la mémoire
-- Quand on ne les utilise plus → libérer cette mémoire
-- Sinon = fuite mémoire (memory leak)
+Parce que le formulaire d'inscription contient plus de champs.
 
-**Comment est-ce utilisé ?**
-
-- Dans le LoginPage, on l'appelle dans dispose() du State
-- Quand on quitte la page → les controllers sont nettoyés
-
----
-
-## Fichier register_controller.dart (Nouveau)
-
-Ce fichier contient **exactement la même logique** que LoginController, mais avec **5 champs au lieu de 2**.
-
-### 🎯 Qu'est-ce que RegisterController ?
-
-**C'est une classe qui :**
-
-- Gère 5 champs de texte : Prénom, Nom, Email, Mot de passe, Confirmation
-- Valide l'email et le mot de passe
-- Vérifie que les mots de passe correspondent
-- Retourne les erreurs trouvées
-
-### 📄 Fichier complet
+### Fonction `handleRegister()`
 
 ```dart
-import 'package:flutter/material.dart';
+Future<void> handleRegister() async {
+  setState(() {
+    isLoading = true;
+    firstNameError = '';
+    lastNameError = '';
+    emailError = '';
+    passwordError = '';
+    confirmPasswordError = '';
+    generalError = '';
+  });
 
-class RegisterController {
-  final TextEditingController firstNameController = TextEditingController();
-  final TextEditingController lastNameController = TextEditingController();
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController =
-      TextEditingController();
+  final errors = await registerController.register();
 
-  Map<String, String> register() {
-    String firstName = firstNameController.text.trim();
-    String lastName = lastNameController.text.trim();
-    String email = emailController.text.trim();
-    String password = passwordController.text.trim();
-    String confirmPassword = confirmPasswordController.text.trim();
+  if (!mounted) return;
 
-    Map<String, String> errors = {};
+  setState(() {
+    firstNameError = errors['firstName'] ?? '';
+    lastNameError = errors['lastName'] ?? '';
+    emailError = errors['email'] ?? '';
+    passwordError = errors['password'] ?? '';
+    confirmPasswordError = errors['confirmPassword'] ?? '';
+    generalError = errors['general'] ?? '';
+    isLoading = false;
+  });
 
-    if (firstName.isEmpty) {
-      errors["firstName"] = "Prénom requis";
-    }
+  if (errors.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Inscription réussie ✅")),
+    );
 
-    if (lastName.isEmpty) {
-      errors["lastName"] = "Nom requis";
-    }
-
-    if (email.isEmpty) {
-      errors["email"] = "Email requis";
-    } else if (!validateEmail(email)) {
-      errors["email"] = "Format email invalide";
-    }
-
-    if (password.isEmpty) {
-      errors["password"] = "Mot de passe requis";
-    } else if (!validatePassword(password)) {
-      errors["password"] = "Min 6 caractères";
-    }
-
-    if (confirmPassword.isEmpty) {
-      errors["confirmPassword"] = "Confirmation requise";
-    } else if (password != confirmPassword) {
-      errors["confirmPassword"] = "Les mots de passe ne correspondent pas";
-    }
-
-    if (errors.isNotEmpty) {
-      return errors;
-    }
-
-    print("Register OK : $firstName $lastName / $email / $password");
-    return {};
-  }
-
-  bool validateEmail(String email) {
-    return email.contains("@");
-  }
-
-  bool validatePassword(String password) {
-    return password.length >= 6;
-  }
-
-  void dispose() {
-    firstNameController.dispose();
-    lastNameController.dispose();
-    emailController.dispose();
-    passwordController.dispose();
-    confirmPasswordController.dispose();
+    Navigator.pushReplacementNamed(context, '/home');
   }
 }
 ```
 
-### 📖 Explication détaillée
+### Ce que fait cette fonction
 
-#### 1️⃣ **Les 5 TextEditingControllers (Lignes 4-8)**
+- active le loading
+- nettoie les anciennes erreurs
+- appelle le controller
+- affiche les nouvelles erreurs
+- arrete le loading
+- navigue vers l'accueil si tout va bien
+
+### Retour vers la connexion
+
+```dart
+Navigator.pop(context);
+```
+
+Pourquoi ?
+
+Parce que l'ecran d'inscription a ete ouvert depuis la page de connexion avec `Navigator.push(...)`.
+Donc `pop()` revient simplement a la page precedente.
+
+---
+
+## 8. `register_controller.dart`
+
+Ce controller gere la logique de l'inscription.
+
+### Les `TextEditingController`
 
 ```dart
 final TextEditingController firstNameController = TextEditingController();
@@ -877,205 +646,408 @@ final TextEditingController confirmPasswordController =
     TextEditingController();
 ```
 
-**Qu'est-ce que c'est ?**
+Ils servent a lire les valeurs de chaque champ.
 
-- **firstNameController** = Capture le texte entré dans le champ Prénom
-- **lastNameController** = Capture le texte entré dans le champ Nom
-- **emailController** = Capture le texte entré dans le champ Email
-- **passwordController** = Capture le texte entré dans le champ Mot de passe
-- **confirmPasswordController** = Capture le texte entré dans la confirmation du mot de passe
-
-**Pourquoi 5 controllers ?**
-
-- Chaque champ a besoin de son propre controller
-- Chaque controller = un point d'accès au texte du champ
-
-#### 2️⃣ **Fonction register() (Lignes 10-48)**
-
-C'est la **fonction principale** qui valide tous les champs.
-
-**Récupération des valeurs (Lignes 11-15)**
+### Fonction `register()`
 
 ```dart
-String firstName = firstNameController.text.trim();
-String lastName = lastNameController.text.trim();
-String email = emailController.text.trim();
-String password = passwordController.text.trim();
-String confirmPassword = confirmPasswordController.text.trim();
-```
+Future<Map<String, String>> register() async {
+  String firstName = firstNameController.text.trim();
+  String lastName = lastNameController.text.trim();
+  String email = emailController.text.trim();
+  String password = passwordController.text.trim();
+  String confirmPassword = confirmPasswordController.text.trim();
 
-- **.text** = Récupère le texte du controller
-- **.trim()** = Enlève les espaces avant/après (ex: " email " → "email")
+  Map<String, String> errors = {};
 
-**Initialiser la Map d'erreurs (Ligne 17)**
+  if (firstName.isEmpty) {
+    errors["firstName"] = "Prénom requis";
+  }
 
-```dart
-Map<String, String> errors = {};
-```
+  if (lastName.isEmpty) {
+    errors["lastName"] = "Nom requis";
+  }
 
-- C'est un dictionnaire vide au départ
-- On ajoutera les erreurs trouvées dedans
+  if (email.isEmpty) {
+    errors["email"] = "Email requis";
+  } else if (!validateEmail(email)) {
+    errors["email"] = "Format email invalide";
+  }
 
-**Validation du Prénom (Lignes 19-21)**
+  if (password.isEmpty) {
+    errors["password"] = "Mot de passe requis";
+  } else if (!validatePassword(password)) {
+    errors["password"] = "Min 6 caractères";
+  }
 
-```dart
-if (firstName.isEmpty) {
-  errors["firstName"] = "Prénom requis";
+  if (confirmPassword.isEmpty) {
+    errors["confirmPassword"] = "Confirmation requise";
+  } else if (password != confirmPassword) {
+    errors["confirmPassword"] = "Les mots de passe ne correspondent pas";
+  }
+
+  if (errors.isNotEmpty) {
+    return errors;
+  }
+
+  try {
+    await _authService.register(
+      email: email,
+      password: password,
+      firstName: firstName,
+      lastName: lastName,
+    );
+
+    return {};
+  } on FirebaseAuthException catch (e) {
+    if (e.code == 'email-already-in-use') {
+      errors["email"] = "Email déjà utilisé";
+    } else {
+      errors["general"] = "Erreur d'inscription : ${e.message}";
+    }
+    return errors;
+  } catch (e) {
+    errors["general"] = "Erreur d'inscription : ${e.toString()}";
+    return errors;
+  }
 }
 ```
 
-- Si le prénom est vide → erreur "Prénom requis"
+### Ce que fait la fonction
 
-**Validation du Nom (Lignes 23-25)**
+1. lit les champs
+2. valide chaque valeur
+3. verifie que les deux mots de passe correspondent
+4. appelle le service si tout est valide
+5. retourne des erreurs lisibles
 
-```dart
-if (lastName.isEmpty) {
-  errors["lastName"] = "Nom requis";
-}
-```
+### Pourquoi la verification de confirmation est ici
 
-- Si le nom est vide → erreur "Nom requis"
+Parce que c'est une regle du formulaire.
+Elle doit etre dans la logique, pas directement dans le widget.
 
-**Validation de l'Email (Lignes 27-31)**
+### Pourquoi on valide avant Firebase
 
-```dart
-if (email.isEmpty) {
-  errors["email"] = "Email requis";
-} else if (!validateEmail(email)) {
-  errors["email"] = "Format email invalide";
-}
-```
+Cela evite :
 
-- Si email est vide → erreur "Email requis"
-- Sinon si email invalide (pas de "@") → erreur "Format email invalide"
-
-**Validation du Mot de passe (Lignes 33-37)**
-
-```dart
-if (password.isEmpty) {
-  errors["password"] = "Mot de passe requis";
-} else if (!validatePassword(password)) {
-  errors["password"] = "Min 6 caractères";
-}
-```
-
-- Si vide → erreur "Mot de passe requis"
-- Sinon si < 6 caractères → erreur "Min 6 caractères"
-
-**Validation de la Confirmation (Lignes 39-43) ⭐**
-
-```dart
-if (confirmPassword.isEmpty) {
-  errors["confirmPassword"] = "Confirmation requise";
-} else if (password != confirmPassword) {
-  errors["confirmPassword"] = "Les mots de passe ne correspondent pas";
-}
-```
-
-- Si vide → erreur "Confirmation requise"
-- **Sinon si password != confirmPassword** → Les mots de passe ne correspondent pas
-- **C'est la validation spécifique à Register** (n'existe pas dans Login)
-
-**Retourner les erreurs (Lignes 45-46)**
-
-```dart
-if (errors.isNotEmpty) {
-  return errors;
-}
-```
-
-- Si des erreurs existent → les retourner
-- Le RegisterPage va les afficher
-
-**Succès (Ligne 48-50)**
-
-```dart
-print("Register OK : $firstName $lastName / $email / $password");
-return {};
-```
-
-- Si pas d'erreurs → afficher un message de succès
-- Retourner un dictionnaire vide (pas d'erreurs)
-
-#### 3️⃣ **Fonction validateEmail() (Lignes 52-54)**
-
-```dart
-bool validateEmail(String email) {
-  return email.contains("@");
-}
-```
-
-**Explication :**
-
-- Retourne true si l'email contient un "@"
-- Sinon retourne false
-- C'est la même que dans LoginController
-
-#### 4️⃣ **Fonction validatePassword() (Lignes 56-58)**
-
-```dart
-bool validatePassword(String password) {
-  return password.length >= 6;
-}
-```
-
-**Explication :**
-
-- Retourne true si le mot de passe a au minimum 6 caractères
-- Sinon retourne false
-- C'est la même que dans LoginController
-
-#### 5️⃣ **Fonction dispose() (Lignes 60-65)**
-
-```dart
-void dispose() {
-  firstNameController.dispose();
-  lastNameController.dispose();
-  emailController.dispose();
-  passwordController.dispose();
-  confirmPasswordController.dispose();
-}
-```
-
-**Pourquoi ?**
-
-- Nettoie les 5 controllers quand on n'en a plus besoin
-- Libère la mémoire
-- Évite les fuites mémoire
-
-### 🔄 Différences avec LoginController
-
-| Aspect                     | LoginController     | RegisterController                                        |
-| -------------------------- | ------------------- | --------------------------------------------------------- |
-| **Champs**                 | 2 (email, password) | 5 (firstName, lastName, email, password, confirmPassword) |
-| **Validation spéciale**    | Aucune              | password == confirmPassword                               |
-| **Validation d'existence** | email, password     | firstName, lastName, email, password, confirmPassword     |
-| **Utilisation**            | LoginPage           | RegisterPage                                              |
-
-### 💡 Analogie
-
-**RegisterController est comme un formulaire d'inscription plus complet :**
-
-```
-Formulaire simpl (Login)          Formulaire complet (Register)
-┌──────────────────┐              ┌──────────────────┐
-│ Email: ___       │              │ Prénom: ___      │
-│ Password: ___    │              │ Nom: ___         │
-└──────────────────┘              │ Email: ___       │
-                                  │ Password: ___    │
-                                  │ Confirmer: ___   │
-                                  └──────────────────┘
-```
+- des appels reseau inutiles
+- une attente pour une erreur evidente
+- une mauvaise experience utilisateur
 
 ---
 
-## Fichier custom_input.dart (Nouveau)
+## 9. `auth_service.dart`
 
-### 📄 Fichier complet
+Ce fichier contient tous les appels Firebase du projet.
+
+### Code principal
 
 ```dart
-import 'package:flutter/material.dart';
+final FirebaseAuth _auth = FirebaseAuth.instance;
+final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+```
 
+### Role de ces objets
+
+- `_auth` : inscription, connexion, deconnexion
+- `_firestore` : ecriture et lecture des donnees utilisateur
+
+### Fonction `register(...)`
+
+```dart
+Future<User?> register({
+  required String email,
+  required String password,
+  required String firstName,
+  required String lastName,
+}) async {
+  try {
+    UserCredential result = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    User? user = result.user;
+
+    if (user != null) {
+      await _firestore.collection("users").doc(user.uid).set({
+        "firstName": firstName,
+        "lastName": lastName,
+        "email": email,
+        "createdAt": FieldValue.serverTimestamp(),
+      });
+    }
+
+    return user;
+  } catch (e) {
+    rethrow;
+  }
+}
+```
+
+### Ce qui se passe ici
+
+#### 1. Creation du compte
+
+Firebase Auth cree le compte avec :
+
+```dart
+_auth.createUserWithEmailAndPassword(...)
+```
+
+#### 2. Recuperation de l'utilisateur
+
+`result.user` contient l'utilisateur cree.
+
+#### 3. Enregistrement du profil dans Firestore
+
+Ensuite on cree un document dans :
+
+```text
+users/<uid>
+```
+
+avec :
+
+- `firstName`
+- `lastName`
+- `email`
+- `createdAt`
+
+### Pourquoi Firestore est utilise en plus de Firebase Auth
+
+Firebase Auth gere surtout :
+
+- l'email
+- le mot de passe
+- la session
+
+Mais il ne sert pas a stocker tout le profil applicatif.
+
+Pour le prenom, le nom et d'autres infos, Firestore est plus adapte.
+
+### Pourquoi `user.uid` est utilise comme id du document
+
+Parce que c'est un identifiant unique fourni par Firebase.
+Il permet de retrouver facilement le bon document utilisateur.
+
+### Fonction `login(...)`
+
+```dart
+Future<User?> login({required String email, required String password}) async {
+  try {
+    UserCredential result = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    return result.user;
+  } catch (e) {
+    rethrow;
+  }
+}
+```
+
+Cette fonction tente de connecter un utilisateur deja cree.
+
+### Fonction `logout()`
+
+```dart
+Future<void> logout() async {
+  try {
+    await _auth.signOut();
+  } catch (e) {
+    rethrow;
+  }
+}
+```
+
+Elle ferme la session en cours.
+
+### Fonction `getCurrentUser()`
+
+```dart
+User? getCurrentUser() {
+  return _auth.currentUser;
+}
+```
+
+Elle retourne l'utilisateur connecte actuellement, ou `null`.
+
+### Fonction `getUserData(String uid)`
+
+```dart
+Future<Map<String, dynamic>?> getUserData(String uid) async {
+  try {
+    DocumentSnapshot doc = await _firestore
+        .collection("users")
+        .doc(uid)
+        .get();
+    if (doc.exists) {
+      return doc.data() as Map<String, dynamic>;
+    }
+    return null;
+  } catch (e) {
+    rethrow;
+  }
+}
+```
+
+Cette fonction va lire le document Firestore de l'utilisateur.
+
+---
+
+## 10. `home_screen.dart`
+
+Cet ecran s'affiche apres connexion ou inscription reussie.
+
+### Variables principales
+
+```dart
+final AuthService _authService = AuthService();
+Map<String, dynamic>? userData;
+bool isLoading = true;
+```
+
+### Explication
+
+- `_authService` : lit les donnees et gere la deconnexion
+- `userData` : contient les informations du profil
+- `isLoading` : indique si les donnees sont en cours de chargement
+
+### Chargement au demarrage
+
+```dart
+@override
+void initState() {
+  super.initState();
+  _loadUserData();
+}
+```
+
+`initState()` est le bon endroit pour lancer un chargement initial.
+
+### Fonction `_loadUserData()`
+
+```dart
+Future<void> _loadUserData() async {
+  try {
+    final currentUser = _authService.getCurrentUser();
+    if (currentUser != null) {
+      final data = await _authService.getUserData(currentUser.uid);
+      if (!mounted) return;
+
+      setState(() {
+        userData = data;
+        isLoading = false;
+      });
+      return;
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = false;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = false;
+    });
+  }
+}
+```
+
+### Ce que fait cette fonction
+
+1. recupere l'utilisateur courant
+2. lit les donnees Firestore
+3. met `userData` a jour
+4. coupe le loading
+
+### Affichage conditionnel
+
+```dart
+body: isLoading
+    ? const Center(child: CircularProgressIndicator())
+    : Padding(
+        ...
+      ),
+```
+
+Si les donnees ne sont pas encore disponibles, on affiche un loader.
+Sinon on montre le contenu de la page.
+
+### Affichage du profil
+
+```dart
+Text('${userData!['firstName']} ${userData!['lastName']}')
+Text(userData!['email'])
+```
+
+Le `!` signifie :
+"je suis sur que la valeur n'est pas nulle ici".
+
+### Fonction `_logout()`
+
+```dart
+Future<void> _logout() async {
+  final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Déconnexion'),
+      content: const Text('Êtes-vous sûr de vouloir vous déconnecter ?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Annuler'),
+        ),
+        TextButton(
+          onPressed: () async {
+            Navigator.pop(dialogContext);
+
+            try {
+              await _authService.logout();
+
+              if (!mounted) return;
+
+              navigator.pushReplacementNamed('/login');
+            } catch (e) {
+              if (!mounted) return;
+
+              messenger.showSnackBar(
+                SnackBar(content: Text('Erreur: $e')),
+              );
+            }
+          },
+          child: const Text('Déconnexion'),
+        ),
+      ],
+    ),
+  );
+}
+```
+
+### Pourquoi `showDialog(...)`
+
+La deconnexion est une action importante.
+On demande donc une confirmation.
+
+### Pourquoi `navigator` et `messenger` sont recuperes au debut
+
+Cela rend le code plus propre et evite certains problemes d'usage du `context` apres une operation asynchrone.
+
+---
+
+## 11. `custom_input.dart`
+
+Ce widget est un champ texte reutilisable.
+
+### Code
+
+```dart
 class CustomInput extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -1108,193 +1080,31 @@ class CustomInput extends StatelessWidget {
 }
 ```
 
-### 🔍 Explication détaillée
+### Pourquoi ce widget est utile
 
-#### 📚 **C'est quoi un Widget réutilisable ?**
+Au lieu de recrire plusieurs fois le meme `TextFormField`, on cree un composant reutilisable.
 
-**CustomInput** est un **Widget composé** qui réutilise **TextFormField** avec une configuration particulière.
+### A quoi servent les proprietes
 
-**Avantages :**
+- `controller` : lit le texte saisi
+- `label` : texte du champ
+- `keyboardType` : adapte le clavier
+- `autocorrect` : active ou desactive la correction
+- `obscureText` : masque le texte pour les mots de passe
 
-- **Code DRY** (Don't Repeat Yourself) = Pas de copier/coller
-- **Cohérence** = Tous les champs ont le même style
-- **Maintenance facile** = Une seule place pour modifier le style
-- **Facilité d'utilisation** = Interface simplifiée
+### Pourquoi c'est un `StatelessWidget`
 
-**Avant (sans CustomInput) :**
-
-```dart
-TextFormField(
-  controller: emailController,
-  keyboardType: TextInputType.emailAddress,
-  autocorrect: false,
-  decoration: InputDecoration(
-    labelText: 'Email',
-    border: OutlineInputBorder(),
-  ),
-),
-// Puis on répète le même code pour le mot de passe...
-```
-
-**Après (avec CustomInput) :**
-
-```dart
-CustomInput(
-  label: "Email",
-  controller: loginController.emailController,
-  keyboardType: TextInputType.emailAddress,
-  autocorrect: false,
-),
-```
-
-Beaucoup plus lisible !
+Parce qu'il n'a pas besoin de gerer un etat interne complexe.
 
 ---
 
-#### 1️⃣ **Déclarer les paramètres (Lignes 3-8)**
+## 12. `custom_button.dart`
+
+Ce widget est un bouton reutilisable.
+
+### Code principal
 
 ```dart
-class CustomInput extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final TextInputType keyboardType;
-  final bool autocorrect;
-  final bool obscureText;
-```
-
-**Que sont ces variables ?**
-
-- **controller** = Le TextEditingController pour récupérer le texte
-- **label** = Le texte à afficher au-dessus du champ ("Email", "Mot de passe", etc.)
-- **keyboardType** = Type de clavier (email, number, text, etc.)
-- **autocorrect** = Faut-il corriger les fautes ? (true/false)
-- **obscureText** = Faut-il cacher les caractères ? (true pour mot de passe)
-
-**Pourquoi final ?**
-
-- Les widgets Flutter doivent être immutables
-- Une fois créés, les paramètres ne peuvent pas changer
-
----
-
-#### 2️⃣ **Constructeur avec valeurs par défaut (Lignes 10-16)**
-
-```dart
-const CustomInput({
-  super.key,
-  required this.controller,
-  required this.label,
-  this.keyboardType = TextInputType.text,
-  this.autocorrect = true,
-  this.obscureText = false,
-});
-```
-
-**Explication :**
-
-- **required** = Obligatoire à fournir (controller, label)
-- **= TextInputType.text** = Valeur par défaut si pas fournie
-- Si on ne spécifie pas keyboardType → sera TextInputType.text
-- Si on ne spécifie pas obscureText → sera false
-
-**Exemple d'utilisation :**
-
-```dart
-// Avec tous les paramètres
-CustomInput(
-  label: "Email",
-  controller: emailController,
-  keyboardType: TextInputType.emailAddress,
-  obscureText: false,
-  autocorrect: false,
-)
-
-// Ou plus court (avec les valeurs par défaut)
-CustomInput(
-  label: "Email",
-  controller: emailController,
-  keyboardType: TextInputType.emailAddress,
-  autocorrect: false,
-)
-// obscureText sera false par défaut
-```
-
----
-
-#### 3️⃣ **Construire le widget (Lignes 18-30)**
-
-```dart
-@override
-Widget build(BuildContext context) {
-  return TextFormField(
-    controller: controller,
-    obscureText: obscureText,
-    autocorrect: autocorrect,
-    keyboardType: keyboardType,
-    decoration: InputDecoration(
-      labelText: label,
-      border: OutlineInputBorder(),
-    ),
-  );
-}
-```
-
-**Étape par étape :**
-
-**TextFormField :**
-
-- C'est le vrai composant qui affiche le champ de saisie
-- CustomInput l'enveloppe avec des paramètres configurables
-
-**Paramètres :**
-
-- **controller** = Permet au UI de récupérer ce qu'on tape
-- **obscureText** = Si true, affiche \* au lieu des lettres (mot de passe)
-- **autocorrect** = La correction automatique du clavier
-- **keyboardType** = Type de clavier
-
-**decoration :**
-
-- **labelText: label** = Affiche le label fourni
-- **border: OutlineInputBorder()** = Ajoute une bordure autour du champ
-
-**Pourquoi OutlineInputBorder() ?**
-
-- C'est plus moderne qu'une simple ligne
-- La bordure entoure complètement le champ
-
----
-
-#### 🎯 **Cas d'usage dans login_screen.dart**
-
-```dart
-// Pour l'email
-CustomInput(
-  label: "Email",
-  controller: loginController.emailController,
-  keyboardType: TextInputType.emailAddress,
-  autocorrect: false,
-)
-
-// Pour le mot de passe
-CustomInput(
-  label: "Mot de passe",
-  controller: loginController.passwordController,
-  obscureText: true,  // Masque les caractères
-)
-```
-
-C'est la **même composante**, utilisée différemment selon les paramètres !
-
----
-
-## Fichier custom_button.dart (Nouveau)
-
-### 📄 Fichier complet
-
-```dart
-import 'package:flutter/material.dart';
-
 class CustomButton extends StatelessWidget {
   final String? text;
   final IconData? icon;
@@ -1318,1106 +1128,203 @@ class CustomButton extends StatelessWidget {
     return ElevatedButton(
       onPressed: disabled ? null : onPressed,
       style: ElevatedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
       ),
       child: _buildChild(),
     );
   }
-
-  Widget _buildChild() {
-    if (isLoading) {
-      return const SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      );
-    }
-
-    if (icon != null && text != null) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon), const SizedBox(width: 8), Text(text!)],
-      );
-    }
-
-    if (icon != null) {
-      return Icon(icon);
-    }
-
-    return Text(text ?? "");
-  }
 }
 ```
 
-### 🔍 Explication détaillée
+### Pourquoi ce widget existe
 
-#### 📚 **CustomButton : Un bouton flexible et réutilisable**
+Pour centraliser :
 
-CustomButton peut afficher :
+- le style
+- la logique de desactivation
+- l'affichage du loading
 
-- Juste du texte : "Se connecter"
-- Juste une icône : 🔒
-- Texte + icône : 🔒 "Se connecter"
-- Un indicateur de chargement : spinner
+### Pourquoi `disabled = isDisabled || isLoading`
 
-**Avantages :**
+Si une requete est deja en cours, on empeche un nouveau clic.
 
-- Un seul composant pour plusieurs usages
-- Gestion facile du chargement
-- État désactivé automatique
+Cela evite :
+
+- double connexion
+- double inscription
+- appels multiples vers Firebase
+
+### Methode `_buildChild()`
+
+Elle decide quoi afficher :
+
+- un spinner si `isLoading == true`
+- une icone + un texte si les deux existent
+- seulement une icone si besoin
+- seulement du texte sinon
 
 ---
 
-#### 1️⃣ **Déclarer les paramètres (Lignes 3-8)**
+## 13. Le loading : screen vs controller vs service vs Firebase
+
+Cette partie est tres importante.
+
+### Point cle
+
+Firebase ne gere pas directement ton `isLoading`.
+
+Dans ce projet, le loading est gere par le `screen`.
+
+### Repartition des responsabilites
+
+#### `screen`
+
+Le screen :
+
+- met `isLoading = true`
+- affiche ou masque le spinner
+- desactive le bouton
+- remet `isLoading = false`
+
+#### `controller`
+
+Le controller :
+
+- valide les donnees
+- appelle le service
+- retourne des erreurs ou un succes
+
+Il ne fait pas de `setState()`.
+
+#### `service`
+
+Le service :
+
+- appelle Firebase Auth
+- appelle Firestore
+- renvoie le resultat
+
+Il ne connait pas l'interface.
+
+#### `Firebase`
+
+Firebase :
+
+- execute la requete
+- renvoie une reponse
+- ou lance une erreur
+
+Il ne sait rien du bouton, du spinner ou du `setState()`.
+
+### Exemple complet pour la connexion
+
+```text
+1. LoginPage met isLoading = true
+2. LoginPage appelle await loginController.login()
+3. LoginController valide et appelle await _authService.login(...)
+4. AuthService appelle Firebase Auth
+5. Firebase repond
+6. AuthService renvoie le resultat
+7. LoginController renvoie {} ou une map d'erreurs
+8. LoginPage remet isLoading = false
+9. LoginPage affiche l'erreur ou navigue
+```
+
+### Exemple complet pour l'inscription
+
+```text
+1. RegisterPage met isLoading = true
+2. RegisterPage appelle await registerController.register()
+3. RegisterController valide les champs
+4. RegisterController appelle await _authService.register(...)
+5. AuthService cree le compte dans Firebase Auth
+6. AuthService enregistre le profil dans Firestore
+7. Le resultat remonte jusqu'au screen
+8. RegisterPage remet isLoading = false
+9. RegisterPage affiche les erreurs ou navigue vers /home
+```
+
+### Pourquoi le loading doit etre gere par le screen
+
+Parce que seul le screen connait l'interface utilisateur.
+
+Le `controller` et le `service` ne doivent pas manipuler directement :
+
+- `setState()`
+- le bouton
+- le spinner
+- les widgets
+
+Sinon on melangerait la logique et l'interface.
+
+### Lien direct avec `CustomButton`
+
+Dans les screens, on envoie :
 
 ```dart
-final String? text;
-final IconData? icon;
-final VoidCallback? onPressed;
-final bool isLoading;
-final bool isDisabled;
+isLoading: isLoading
 ```
 
-**Explication du ? (nullable) :**
+Puis `CustomButton` affiche le spinner.
 
-- **String?** = String ou null (peut ne pas avoir de valeur)
-- **IconData?** = IconData ou null
-- **VoidCallback?** = Fonction ou null
+Donc :
 
-**Pourquoi nullable ?**
-
-- On veut un bouton flexible
-- Parfois juste du texte, parfois juste une icône
-
-**VoidCallback ?**
-
-- C'est une fonction qui ne retourne rien
-- Exemple : `void handleLogin() { ... }`
-
-**isLoading et isDisabled :**
-
-- **bool** = true ou false (toujours une valeur)
-- Faux par défaut
+- le screen decide s'il y a loading
+- le bouton se contente de l'afficher
 
 ---
 
-#### 2️⃣ **Constructeur (Lignes 10-17)**
+## 14. Resume du flux complet
 
-```dart
-const CustomButton({
-  super.key,
-  this.text,
-  this.icon,
-  required this.onPressed,
-  this.isLoading = false,
-  this.isDisabled = false,
-});
-```
+### Flux de connexion
 
-**Explication :**
+1. L'utilisateur remplit le formulaire dans `LoginPage`
+2. `handleLogin()` met le loading a `true`
+3. `loginController.login()` valide les champs
+4. `_authService.login()` appelle Firebase Auth
+5. le resultat revient au screen
+6. `handleLogin()` remet le loading a `false`
+7. l'ecran affiche les erreurs ou navigue vers `HomeScreen`
 
-- **text, icon** = Optionnels (peuvent être null)
-- **onPressed** = Obligatoire (required)
-- **isLoading, isDisabled** = Faux par défaut
+### Flux d'inscription
 
----
+1. L'utilisateur remplit le formulaire dans `RegisterPage`
+2. `handleRegister()` met le loading a `true`
+3. `registerController.register()` valide les champs
+4. `_authService.register()` appelle Firebase Auth
+5. `_authService.register()` ecrit aussi le profil dans Firestore
+6. le resultat revient au screen
+7. `handleRegister()` remet le loading a `false`
+8. l'ecran affiche les erreurs ou navigue vers `HomeScreen`
 
-#### 3️⃣ **Gérer l'état disabled (Lignes 19-27)**
+### Flux de deconnexion
 
-```dart
-final bool disabled = isDisabled || isLoading;
-
-return ElevatedButton(
-  onPressed: disabled ? null : onPressed,
-  style: ElevatedButton.styleFrom(
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-  ),
-  child: _buildChild(),
-);
-```
-
-**Étape par étape :**
-
-**Ligne 1 : Calculer si le bouton est désactivé**
-
-```dart
-final bool disabled = isDisabled || isLoading;
-```
-
-- Le bouton est désactivé si :
-  - isDisabled est true, OU
-  - isLoading est true
-- **||** = OU logique
-
-**Ligne 2 : Désactiver ou activer le bouton**
-
-```dart
-onPressed: disabled ? null : onPressed,
-```
-
-- Si disabled = true → onPressed = null (bouton gris, non cliquable)
-- Si disabled = false → onPressed = la fonction fournie
-- **? :** = Opérateur ternaire (if/else court)
-
-**style :**
-
-```dart
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-```
-
-- Coins arrondis (BorderRadius.circular(10))
-- Plus beau qu'un bouton carré
+1. L'utilisateur clique sur deconnexion
+2. `showDialog(...)` demande confirmation
+3. `_authService.logout()` ferme la session
+4. l'application revient vers `'/login'`
 
 ---
 
-#### 4️⃣ **Construire le contenu du bouton (Lignes 29-50)**
+## Conclusion
 
-```dart
-Widget _buildChild() {
-  if (isLoading) {
-    return const SizedBox(
-      width: 18,
-      height: 18,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    );
-  }
+Ton projet a une architecture simple et saine pour apprendre Flutter :
 
-  if (icon != null && text != null) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [Icon(icon), const SizedBox(width: 8), Text(text!)],
-    );
-  }
+- `main.dart` demarre Flutter et Firebase
+- `screens` affichent l'interface
+- `controllers` gerent la logique des formulaires
+- `services` parlent avec Firebase
+- `widgets` reutilisables evitent la repetition
 
-  if (icon != null) {
-    return Icon(icon);
-  }
+La regle la plus importante a retenir est :
 
-  return Text(text ?? "");
-}
+```text
+Screen = affiche et gere le loading
+Controller = valide et decide
+Service = parle avec Firebase
+Firebase = execute la requete
 ```
 
-**Explication - 4 cas différents :**
-
-**Cas 1 : Chargement**
-
-```dart
-if (isLoading) {
-  return CircularProgressIndicator(strokeWidth: 2);
-}
-```
-
-- Affiche un spinner (cercle qui tourne)
-- Utilisé quand on attend une réponse du serveur
-
-**Cas 2 : Texte + Icône**
-
-```dart
-if (icon != null && text != null) {
-  return Row(...);
-}
-```
-
-- **Row** = Arrange horizontalement
-- Icône, puis espace, puis texte
-- Exemple : 🔒 "Se connecter"
-
-**Cas 3 : Juste icône**
-
-```dart
-if (icon != null) {
-  return Icon(icon);
-}
-```
-
-- Affiche juste l'icône
-- Exemple : Un bouton ❌ pour fermer
-
-**Cas 4 : Juste texte**
-
-```dart
-return Text(text ?? "");
-```
-
-- Affiche le texte
-- **??** = Si text est null, utilise "" (chaîne vide)
-- Cas par défaut
-
----
-
-#### 🎯 **Cas d'usage dans login_screen.dart**
-
-```dart
-CustomButton(text: "Se connecter", onPressed: handleLogin),
-```
-
-- **text** = "Se connecter" (affiche du texte)
-- **onPressed** = handleLogin (fonction à exécuter au clic)
-- **icon** = null (pas d'icône)
-- **isLoading** = false (pas de spinner)
-- **isDisabled** = false (bouton actif)
-
-Cela affiche un bouton normal avec du texte.
-
----
-
-## Fichier register_screen.dart (Amélioré)
-
-### 📄 Fichier complet
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:my_app/controllers/register_controller.dart';
-import 'package:my_app/widgets/custom_input.dart';
-import 'package:my_app/screens/login_screen.dart';
-import 'package:my_app/widgets/custom_button.dart';
-import 'package:flutter/gestures.dart';
-
-class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
-
-  @override
-  State<RegisterPage> createState() => _RegisterPageState();
-}
-
-class _RegisterPageState extends State<RegisterPage> {
-  final RegisterController registerController = RegisterController();
-
-  String firstNameError = '';
-  String lastNameError = '';
-  String emailError = '';
-  String passwordError = '';
-  String confirmPasswordError = '';
-
-  @override
-  void dispose() {
-    registerController.dispose();
-    super.dispose();
-  }
-
-  void handleRegister() {
-    final errors = registerController.register();
-
-    setState(() {
-      firstNameError = errors['firstName'] ?? '';
-      lastNameError = errors['lastName'] ?? '';
-      emailError = errors['email'] ?? '';
-      passwordError = errors['password'] ?? '';
-      confirmPasswordError = errors['confirmPassword'] ?? '';
-    });
-
-    if (errors.isEmpty) {
-      ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text("Inscription réussie")));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 40),
-              const Text(
-                'Créez votre compte',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 30),
-              // Prénom
-              CustomInput(
-                label: "Prénom",
-                controller: registerController.firstNameController,
-                keyboardType: TextInputType.text,
-                autocorrect: false,
-              ),
-              if (firstNameError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(firstNameError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              // Nom
-              CustomInput(
-                label: "Nom",
-                controller: registerController.lastNameController,
-                keyboardType: TextInputType.text,
-                autocorrect: false,
-              ),
-              if (lastNameError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(lastNameError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              // Email
-              CustomInput(
-                label: "Email",
-                controller: registerController.emailController,
-                keyboardType: TextInputType.emailAddress,
-                autocorrect: false,
-              ),
-              if (emailError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(emailError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              // Mot de passe
-              CustomInput(
-                label: "Mot de passe",
-                controller: registerController.passwordController,
-                obscureText: true,
-              ),
-              if (passwordError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(passwordError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              // Confirmer le mot de passe
-              CustomInput(
-                label: "Confirmer le mot de passe",
-                controller: registerController.confirmPasswordController,
-                obscureText: true,
-              ),
-              if (confirmPasswordError.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(confirmPasswordError,
-                    style: const TextStyle(color: Colors.red),
-                  ),
-                ),
-              const SizedBox(height: 30),
-              CustomButton(text: "Créer un compte", onPressed: handleRegister),
-              const SizedBox(height: 30),
-              Center(
-                child: RichText(
-                  text: TextSpan(
-                    text: "J'ai déjà un compte 😊 ",
-                    style: const TextStyle(color: Colors.black),
-                    children: [
-                      TextSpan(
-                        text: "Je me connecte",
-                        style: const TextStyle(
-                          color: Color.fromARGB(255, 135, 47, 194),
-                          fontWeight: FontWeight.bold,
-                        ),
-                        recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            Navigator.pop(context);
-                          },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-```
-
-### 🔍 Explication détaillée
-
-**C'est exactement la même structure que LoginPage, mais avec 5 champs au lieu de 2 !**
-
-#### 1️⃣ **Imports (Lignes 1-6)**
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:my_app/controllers/register_controller.dart';
-import 'package:my_app/widgets/custom_input.dart';
-import 'package:my_app/screens/login_screen.dart';
-import 'package:my_app/widgets/custom_button.dart';
-import 'package:flutter/gestures.dart';
-```
-
-**Différences avec LoginPage :**
-
-- Import **register_controller** au lieu de login_controller
-- Import **login_screen** pour pouvoir revenir à la page de connexion
-
----
-
-#### 2️⃣ **Initialiser les controllers et erreurs (Lignes 16-22)**
-
-```dart
-final RegisterController registerController = RegisterController();
-
-String firstNameError = '';
-String lastNameError = '';
-String emailError = '';
-String passwordError = '';
-String confirmPasswordError = '';
-```
-
-**5 variables d'erreur** pour les 5 champs :
-
-- **firstNameError** = Erreur du Prénom
-- **lastNameError** = Erreur du Nom
-- **emailError** = Erreur de l'Email
-- **passwordError** = Erreur du Mot de passe
-- **confirmPasswordError** = Erreur de la Confirmation
-
-Chaque champ peut avoir son propre message d'erreur !
-
----
-
-#### 3️⃣ **Fonction dispose (Lignes 24-27)**
-
-```dart
-@override
-void dispose() {
-  registerController.dispose();
-  super.dispose();
-}
-```
-
-**Même que LoginPage** : Libère les ressources du controller
-
----
-
-#### 4️⃣ **Fonction handleRegister (Lignes 29-44)**
-
-```dart
-void handleRegister() {
-  final errors = registerController.register();
-
-  setState(() {
-    firstNameError = errors['firstName'] ?? '';
-    lastNameError = errors['lastName'] ?? '';
-    emailError = errors['email'] ?? '';
-    passwordError = errors['password'] ?? '';
-    confirmPasswordError = errors['confirmPassword'] ?? '';
-  });
-
-  if (errors.isEmpty) {
-    ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text("Inscription réussie")));
-  }
-}
-```
-
-**Même logique que handleLogin() :**
-
-1. Appelle `registerController.register()`
-2. Met à jour les 5 erreurs avec `setState()`
-3. Affiche un SnackBar si pas d'erreurs
-
----
-
-#### 5️⃣ **Formulaire avec 5 champs (Lignes 46-159)**
-
-**Exemple pour le Prénom :**
-
-```dart
-// Prénom
-CustomInput(
-  label: "Prénom",
-  controller: registerController.firstNameController,
-  keyboardType: TextInputType.text,
-  autocorrect: false,
-),
-
-if (firstNameError.isNotEmpty)
-  Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Text(
-      firstNameError,
-      style: const TextStyle(color: Colors.red),
-    ),
-  ),
-
-const SizedBox(height: 20),
-```
-
-**Structure répétée 5 fois :**
-
-1. **CustomInput** avec le controller correspondant
-2. **Affichage de l'erreur** si elle existe
-3. **SizedBox** pour l'espacement
-
-Les 5 champs sont :
-
-1. **Prénom** (`firstNameController`)
-2. **Nom** (`lastNameController`)
-3. **Email** (`emailController`, clavier email)
-4. **Mot de passe** (`passwordController`, texte masqué)
-5. **Confirmer mot de passe** (`confirmPasswordController`, texte masqué)
-
----
-
-#### 6️⃣ **Bouton d'inscription (Ligne 160)**
-
-```dart
-CustomButton(text: "Créer un compte", onPressed: handleRegister),
-```
-
-Même que LoginPage mais avec le texte "Créer un compte"
-
----
-
-#### 7️⃣ **Lien de retour à la connexion (Lignes 163-183)**
-
-```dart
-Center(
-  child: RichText(
-    text: TextSpan(
-      text: "J'ai déjà un compte 😊 ",
-      style: const TextStyle(color: Colors.black),
-      children: [
-        TextSpan(
-          text: "Je me connecte",
-          style: const TextStyle(
-            color: Color.fromARGB(255, 135, 47, 194),
-            fontWeight: FontWeight.bold,
-          ),
-          recognizer: TapGestureRecognizer()
-            ..onTap = () {
-              Navigator.pop(context);
-            },
-        ),
-      ],
-    ),
-  ),
-)
-```
-
-**Différence importante :**
-
-- **LoginPage utilise** : `Navigator.push()` → Ajoute RegisterPage (nouvelle page par-dessus)
-- **RegisterPage utilise** : `Navigator.pop()` → Retourne à LoginPage (revient en arrière)
-
-**Pourquoi ?**
-
-- Quand on va vers Register → PUSH (ajouter une page)
-- Quand on revient à Login → POP (enlever Register, revenir au précédent)
-
----
-
-### 📊 Comparaison LoginPage vs RegisterPage
-
-| Aspect                   | LoginPage                | RegisterPage                |
-| ------------------------ | ------------------------ | --------------------------- |
-| **Nombre de champs**     | 2                        | 5                           |
-| **StatefulWidget**       | ✅ Oui                   | ✅ Oui                      |
-| **Variables d'erreur**   | 2                        | 5                           |
-| **Controller**           | LoginController          | RegisterController          |
-| **Bouton**               | "Se connecter"           | "Créer un compte"           |
-| **Lien vers autre page** | Vers RegisterPage (push) | Vers LoginPage (pop)        |
-| **Validation spéciale**  | Aucune                   | password == confirmPassword |
-| **Message succès**       | "Connexion réussie"      | "Inscription réussie"       |
-
----
-
-### 💡 Points clés
-
-✅ RegisterPage suit exactement le même pattern que LoginPage
-✅ Mêmes widgets réutilisables (CustomInput, CustomButton)
-✅ Même logique MVC (Controller sépare logique de l'UI)
-✅ Navigation bidirectionnelle entre les deux pages
-✅ Affichage conditionnel des messages d'erreur
-✅ Validation complète des 5 champs
-
----
-
-## Concepts clés à comprendre
-
-### 1. **Qu'est-ce qu'un Widget ?** 🎯
-
-Un **Widget** est un élément visuel dans Flutter. C'est le bloc de construction de votre application.
-
-**Exemples :**
-
-- `Text` = Un texte
-- `Button` = Un bouton
-- `TextFormField` = Un champ de saisie
-- `Column` = Un conteneur vertical
-- `Scaffold` = Une structure d'écran
-
-### 2. **StatelessWidget vs StatefulWidget** 🔄
-
-- **StatelessWidget** = Un widget qui ne change pas (statique)
-- **StatefulWidget** = Un widget qui peut changer (dynamique)
-
-**Version 2.0 de votre app :**
-
-- **LoginPage est maintenant StatefulWidget** pour gérer les erreurs et le changement d'état
-- **CustomInput et CustomButton sont StatelessWidget** car ils n'ont pas d'état interne
-
-### 3. **L'arborescence des Widgets (Version 2.0)** 🌳
-
-```
-MyApp (Application)
-  └─ MaterialApp (Style)
-      └─ LoginPage (Écran - StatefulWidget)
-          └─ Scaffold (Structure)
-              └─ SafeArea (Zone sûre)
-                  └─ SingleChildScrollView (Défilement)
-                      └─ Column (Vertical)
-                          ├─ SizedBox (Espace)
-                          ├─ Text (Titre "Connectez-vous pour continuer")
-                          ├─ SizedBox (Espace 30)
-                          ├─ CustomInput (Email) ← Widget réutilisable
-                          ├─ Text (Message d'erreur email si présent)
-                          ├─ SizedBox (Espace 20)
-                          ├─ CustomInput (Mot de passe) ← Widget réutilisable
-                          ├─ Text (Message d'erreur password si présent)
-                          ├─ SizedBox (Espace 30)
-                          ├─ CustomButton ("Se connecter") ← Widget réutilisable
-                          ├─ SizedBox (Espace 30)
-                          └─ RichText (Lien vers inscription)
-```
-
-**Changements importants (Version 2.0) :**
-
-- ✅ CustomInput remplace TextFormField direct (réutilisable 2 fois)
-- ✅ CustomButton remplace ElevatedButton direct
-- ✅ Messages d'erreur affichés conditionnellement (`if (emailError.isNotEmpty)`)
-- ✅ Logique séparée dans LoginController
-- ✅ Navigation vers RegisterPage avec Navigator.push()
-
----
-
-### 4. **Le Pattern MVC (Model-View-Controller)** 🏗️
-
-Votre app suit maintenant le pattern **MVC** :
-
-```
-┌──────────────────────────────────────┐
-│ MVC Pattern dans votre app           │
-├──────────────────────────────────────┤
-│ View (Interface) :                   │
-│  - login_screen.dart (affichage)    │
-│  - custom_input.dart (composant)    │
-│  - custom_button.dart (composant)   │
-│                                      │
-│ Controller (Logique) :               │
-│  - login_controller.dart             │
-│    (validation, logique métier)     │
-│                                      │
-│ Model (Données) :                    │
-│  - email, password (chaînes)         │
-│  - errors (dictionnaire)             │
-└──────────────────────────────────────┘
-```
-
-**Flux de l'application :**
-
-1. **Vue (UI)** → L'utilisateur tape un email
-2. **Controller** → Valide l'email
-3. **Vue (UI)** → Affiche le message d'erreur (ou pas)
-
-**Avantages du MVC :**
-
-- ✅ Séparation des responsabilités
-- ✅ Code plus facile à tester
-- ✅ Code réutilisable
-- ✅ Meilleure maintenance
-
----
-
-### 5. **Le Pattern DRY (Don't Repeat Yourself)** 🔄
-
-Votre code respecte **DRY** :
-
-**Exemple 1 : CustomInput**
-
-```dart
-// ❌ AVANT (répétition) :
-TextFormField(
-  controller: emailController,
-  keyboardType: TextInputType.emailAddress,
-  autocorrect: false,
-  decoration: InputDecoration(
-    labelText: 'Email',
-    border: OutlineInputBorder(),
-  ),
-)
-// ... répétition pour le mot de passe
-
-// ✅ APRÈS (réutilisable) :
-CustomInput(
-  label: "Email",
-  controller: loginController.emailController,
-  keyboardType: TextInputType.emailAddress,
-  autocorrect: false,
-)
-CustomInput(
-  label: "Mot de passe",
-  controller: loginController.passwordController,
-  obscureText: true,
-)
-```
-
-**Avantages :**
-
-- ✅ Code 50% plus court
-- ✅ Une seule place pour modifier le style
-- ✅ Moins de bugs
-- ✅ Plus facile à maintenir
-
----
-
-## Comment fonctionne l'application (Version 2.0)
-
-### 📍 Le flux complet de l'application
-
-#### 1️⃣ **Démarrage de l'app**
-
-```
-main()
-  → runApp(MyApp())
-    → MaterialApp(home: LoginPage())
-      → LoginPage s'affiche à l'écran
-```
-
-#### 2️⃣ **L'utilisateur tape son email**
-
-```
-CustomInput (Email)
-  → TextEditingController.text = "john@example.com"
-  → Aucune validation n'est exécutée à ce stade
-```
-
-#### 3️⃣ **L'utilisateur clique sur "Se connecter"**
-
-```
-Bouton CustomButton cliqué
-  → onPressed: handleLogin()
-    → handleLogin() s'exécute
-```
-
-#### 4️⃣ **Validation dans LoginController**
-
-```
-handleLogin()
-  → loginController.login()
-    → Récupère email et password
-    → Valide email (contient "@" ?)
-    → Valide password (≥ 6 caractères ?)
-    → Retourne errors (dictionnaire)
-```
-
-#### 5️⃣ **Mise à jour de l'interface**
-
-```
-setState(() {
-  emailError = errors['email'] ?? '';
-  passwordError = errors['password'] ?? '';
-})
-  → Flutter rafraîchit l'écran
-  → Les messages d'erreur s'affichent
-```
-
-#### 6️⃣ **Deux cas**
-
-**Cas A : Il y a des erreurs**
-
-```
-if (errors.isNotEmpty) {
-  return;  // Arrête et affiche les erreurs
-}
-```
-
-- Les messages d'erreur s'affichent en rouge
-- L'utilisateur doit corriger
-
-**Cas B : Pas d'erreurs**
-
-```
-if (errors.isEmpty) {
-  ScaffoldMessenger.showSnackBar("Connexion réussie")
-}
-```
-
-- Message "Connexion réussie" en bas
-- Prêt pour la prochaine étape (connexion réelle au serveur)
-
----
-
-### 🖼️ Visualisation du flux complet
-
-```
-┌─────────────────────────────────────────────────┐
-│ Écran de connexion                              │
-├─────────────────────────────────────────────────┤
-│ Connectez-vous pour continuer                   │
-│                                                 │
-│ ┌──────────────────────────────────────────┐   │
-│ │ Email                                    │   │
-│ │ john@example.com                         │   │
-│ └──────────────────────────────────────────┘   │
-│                                                 │
-│ ┌──────────────────────────────────────────┐   │
-│ │ Mot de passe                             │   │
-│ │ ••••••••                                 │   │
-│ └──────────────────────────────────────────┘   │
-│                                                 │
-│ ┌──────────────────────────────────────────┐   │
-│ │      Se connecter (Cliqué!)              │   │
-│ └──────────────────────────────────────────┘   │
-│                                                 │
-│ ✅ Connexion réussie                            │
-│    (SnackBar en bas)                            │
-│                                                 │
-│ Je n'ai pas de compte 🤨                        │
-│ Dans ce cas je le créé (cliquable)              │
-└─────────────────────────────────────────────────┘
-```
-
----
-
-### 🔄 Exemple avec erreur
-
-**L'utilisateur tape un email invalide :**
-
-```
-Email : "invalid.email"  (pas de @)
-Mot de passe : "123"     (moins de 6 caractères)
-
-↓ Clique sur "Se connecter"
-
-✗ Format email invalide
-✗ Min 6 caractères
-```
-
-**Les messages d'erreur s'affichent en rouge :**
-
-```
-┌─────────────────────────────────────────────────┐
-│ Connectez-vous pour continuer                   │
-│                                                 │
-│ ┌──────────────────────────────────────────┐   │
-│ │ Email                                    │   │
-│ │ invalid.email                            │   │
-│ └──────────────────────────────────────────┘   │
-│ ❌ Format email invalide                        │
-│                                                 │
-│ ┌──────────────────────────────────────────┐   │
-│ │ Mot de passe                             │   │
-│ │ ••••••                                   │   │
-│ └──────────────────────────────────────────┘   │
-│ ❌ Min 6 caractères                             │
-│                                                 │
-│ ┌──────────────────────────────────────────┐   │
-│ │      Se connecter                        │   │
-│ └──────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────┘
-```
-
-L'utilisateur corrige et peut réessayer.
-
----
-
-### 📊 Diagramme du flux de validation
-
-```
-User Interface (login_screen.dart)
-           ↓
-    [Utilisateur tape]
-           ↓
-    TextEditingController
-      (stocke le texte)
-           ↓
-    [Clique sur "Se connecter"]
-           ↓
-    handleLogin() (login_screen.dart)
-           ↓
-    loginController.login()
-    (login_controller.dart)
-           ↓
-    Validation ─→ Email valide ?  ✓
-                     ↓
-                ✗ Format email invalide
-           ↓
-    Validation ─→ Password ≥ 6 ? ✓
-                     ↓
-                ✗ Min 6 caractères
-           ↓
-    Retourne errors (Map)
-           ↓
-    setState() rafraîchit l'UI
-           ↓
-    Affichage des erreurs en rouge (ou succès)
-```
-
----
-
-| Fichier                   | Type                    | Rôle                              | Exemple                                            |
-| ------------------------- | ----------------------- | --------------------------------- | -------------------------------------------------- |
-| **main.dart**             | 🎯 Point d'entrée       | Lance l'application               | `main()` → `runApp(MyApp())`                       |
-| **login_screen.dart**     | 🖼️ View (Interface)     | Affiche l'écran de connexion      | Formulaire avec champs + bouton                    |
-| **login_controller.dart** | 🔧 Controller (Logique) | Gère la validation et la logique  | `login()`, `validateEmail()`, `validatePassword()` |
-| **custom_input.dart**     | 📦 Widget réutilisable  | Champ de saisie personnalisé      | Utilisé 2 fois : Email + Mot de passe              |
-| **custom_button.dart**    | 📦 Widget réutilisable  | Bouton flexible et réutilisable   | Affiche texte, icône, ou spinner                   |
-| **register_screen.dart**  | 🖼️ View (Interface)     | Page d'inscription (à développer) | Simple pour l'instant, à améliorer                 |
-
----
-
-## 📊 Arborescence du projet
-
-```
-📂 lib/
-├─ 📄 main.dart
-├─ 📂 screens/
-│  ├─ 📄 login_screen.dart (StatefulWidget - gère l'état)
-│  └─ 📄 register_screen.dart (StatelessWidget - simple)
-├─ 📂 controllers/
-│  ├─ 📄 login_controller.dart (Logique métier)
-│  └─ 📄 register_controller.dart (Logique métier)
-└─ 📂 widgets/
-   ├─ 📄 custom_input.dart (Widget réutilisable)
-   ├─ 📄 custom_button.dart (Widget réutilisable)
-   └─ 📄 custom_image.dart (optionnel)
-```
-
----
-
-## 🔑 Concepts clés expliqués
-
-| Concept                   | C'est quoi ?              | Pourquoi ?                      | Exemple                        |
-| ------------------------- | ------------------------- | ------------------------------- | ------------------------------ |
-| **StatelessWidget**       | Un widget immutable       | Pas de données qui changent     | CustomInput, CustomButton      |
-| **StatefulWidget**        | Un widget mutable         | Affiche/masque des erreurs      | LoginPage                      |
-| **setState()**            | Rafraîchir l'UI           | Mettre à jour l'affichage       | Afficher les messages d'erreur |
-| **TextEditingController** | Récupère le texte tapé    | Accéder à la valeur du champ    | `emailController.text`         |
-| **LoginController**       | Sépare logique de UI      | Code plus organisé et testable  | Validation de l'email          |
-| **Map<String, String>**   | Dictionnaire              | Stocker erreurs (clé → message) | `errors['email']`              |
-| **Navigator.push()**      | Aller à une nouvelle page | Naviguer entre écrans           | Aller vers RegisterPage        |
-| **SnackBar**              | Notification en bas       | Feedback utilisateur            | "Connexion réussie"            |
-| **RichText**              | Texte avec styles mixtes  | Faire du texte cliquable        | Lien d'inscription coloré      |
-
----
-
-## ✨ Améliorations apportées (Version 1 → Version 2)
-
-### ❌ Version 1 (Simple)
-
-```dart
-// Tout était dans login_screen.dart
-class LoginPage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          TextFormField(...),  // Code répété
-          TextFormField(...),  // Code répété
-          ElevatedButton(...),  // Pas de validation
-        ],
-      ),
-    );
-  }
-}
-```
-
-### ✅ Version 2 (Professional)
-
-```dart
-// Séparation des responsabilités
-// 🖼️ login_screen.dart → Interface
-// 🔧 login_controller.dart → Logique
-// 📦 custom_input.dart → Composant réutilisable
-// 📦 custom_button.dart → Composant réutilisable
-
-// Résultat : Code plus propre, maintenable et testable
-```
-
-### Améliorations ✨
-
-- ✅ Logique séparée de l'interface (MVC)
-- ✅ Widgets réutilisables (DRY)
-- ✅ Validation des données
-- ✅ Gestion des erreurs
-- ✅ Navigation entre pages
-- ✅ Code plus professionnel
-
----
-
-## 🚀 Prochaines étapes
-
-### Niveau 2 : Améliorations simples
-
-1. ✅ **Améliorer la validation email** : Utiliser une vraie regex
-
-   ```dart
-   bool validateEmail(String email) {
-     return email.contains("@") && email.contains(".");
-   }
-   ```
-
-2. ✅ **Ajouter un RegisterController** : Logique pour l'inscription
-
-   ```dart
-   class RegisterController {
-     Map<String, String> register() { ... }
-   }
-   ```
-
-3. ✅ **Améliorer la page RegisterPage** : Ajouter un formulaire d'inscription
-
-4. ✅ **Ajouter des animations** : Transition fluide entre pages
-
-### Niveau 3 : Intégration backend
-
-5. 🚀 **Connecter à un serveur** : Appels HTTP/API
-
-   ```dart
-   // Utiliser le package http
-   final response = await http.post(...);
-   ```
-
-6. 🚀 **Gérer les tokens JWT** : Authentification sécurisée
-
-7. 🚀 **Ajouter un service d'authentification** :
-   ```dart
-   class AuthService {
-     Future<bool> login(String email, String password) async { ... }
-   }
-   ```
-
-### Niveau 4 : State Management avancé
-
-8. 💎 **Utiliser Provider** : Gestion d'état globale
-
-   ```dart
-   ChangeNotifierProvider<AuthNotifier>(
-     create: (_) => AuthNotifier(),
-   )
-   ```
-
-9. 💎 **Utiliser GetX** ou **Riverpod** : Alternatives populaires
-
-10. 💎 **Ajouter une base de données locale** : SQLite ou Hive
-
----
-
-## 📚 Resources pour continuer
-
-- [Documentation officielle Flutter](https://flutter.dev/docs)
-- [Pub.dev](https://pub.dev) - Packages Flutter
-- [YouTube - Traversy Media](https://www.youtube.com/c/TraversyMedia) - Tutoriels Flutter
-- [Flutter Awesome](https://flutterawesome.com) - Exemples d'apps
-
----
-
-**Créé le :** 13 mai 2026  
-**Mis à jour le :** 13 mai 2026 (Version 2.0)
-**Niveau :** Débutant → Intermédiaire  
-**Status :** ✅ En développement
+Si tu comprends bien cette separation, tu pourras faire evoluer l'application beaucoup plus facilement.

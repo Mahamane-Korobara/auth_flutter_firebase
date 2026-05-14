@@ -17,6 +17,8 @@ class _LoginPageState extends State<LoginPage> {
 
   String emailError = '';
   String passwordError = '';
+  String generalError = '';
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -24,18 +26,31 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void handleLogin() {
-    final errors = loginController.login();
+  Future<void> handleLogin() async {
+    setState(() {
+      isLoading = true;
+      emailError = '';
+      passwordError = '';
+      generalError = '';
+    });
+
+    final errors = await loginController.login();
+
+    if (!mounted) return;
 
     setState(() {
       emailError = errors['email'] ?? '';
       passwordError = errors['password'] ?? '';
+      generalError = errors['general'] ?? '';
+      isLoading = false;
     });
 
     if (errors.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text("Connexion réussie")));
+      ).showSnackBar(const SnackBar(content: Text("Connexion réussie ✅")));
+
+      Navigator.pushReplacementNamed(context, '/home');
     }
   }
 
@@ -90,9 +105,22 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
 
+              if (generalError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    generalError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+
               const SizedBox(height: 30),
 
-              CustomButton(text: "Se connecter", onPressed: handleLogin),
+              CustomButton(
+                text: isLoading ? "Connexion..." : "Se connecter",
+                onPressed: isLoading ? null : handleLogin,
+                isLoading: isLoading,
+              ),
               const SizedBox(height: 30),
 
               Center(
@@ -112,7 +140,7 @@ class _LoginPageState extends State<LoginPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => RegisterPage(),
+                                builder: (context) => const RegisterPage(),
                               ),
                             );
                           },

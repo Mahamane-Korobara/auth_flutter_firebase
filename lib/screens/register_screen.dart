@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:my_app/controllers/register_controller.dart';
 import 'package:my_app/widgets/custom_input.dart';
-import 'package:my_app/screens/login_screen.dart';
 import 'package:my_app/widgets/custom_button.dart';
 import 'package:flutter/gestures.dart';
 
@@ -20,6 +19,8 @@ class _RegisterPageState extends State<RegisterPage> {
   String emailError = '';
   String passwordError = '';
   String confirmPasswordError = '';
+  String generalError = '';
+  bool isLoading = false;
 
   @override
   void dispose() {
@@ -27,8 +28,20 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  void handleRegister() {
-    final errors = registerController.register();
+  Future<void> handleRegister() async {
+    setState(() {
+      isLoading = true;
+      firstNameError = '';
+      lastNameError = '';
+      emailError = '';
+      passwordError = '';
+      confirmPasswordError = '';
+      generalError = '';
+    });
+
+    final errors = await registerController.register();
+
+    if (!mounted) return;
 
     setState(() {
       firstNameError = errors['firstName'] ?? '';
@@ -36,12 +49,16 @@ class _RegisterPageState extends State<RegisterPage> {
       emailError = errors['email'] ?? '';
       passwordError = errors['password'] ?? '';
       confirmPasswordError = errors['confirmPassword'] ?? '';
+      generalError = errors['general'] ?? '';
+      isLoading = false;
     });
 
     if (errors.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text("Inscription réussie")));
+      ).showSnackBar(const SnackBar(content: Text("Inscription réussie ✅")));
+
+      Navigator.pushReplacementNamed(context, '/home');
     }
   }
 
@@ -62,6 +79,15 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
 
               const SizedBox(height: 30),
+
+              if (generalError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Text(
+                    generalError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
 
               // Prénom
               CustomInput(
@@ -156,7 +182,11 @@ class _RegisterPageState extends State<RegisterPage> {
 
               const SizedBox(height: 30),
 
-              CustomButton(text: "Créer un compte", onPressed: handleRegister),
+              CustomButton(
+                text: isLoading ? "Création..." : "Créer un compte",
+                onPressed: isLoading ? null : handleRegister,
+                isLoading: isLoading,
+              ),
               const SizedBox(height: 30),
 
               Center(
