@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+import 'package:my_app/controllers/register_controller.dart';
+import 'package:my_app/widgets/custom_input.dart';
+import 'package:my_app/screens/login_screen.dart';
+import 'package:my_app/widgets/custom_button.dart';
+import 'package:flutter/gestures.dart';
+
+class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key});
+
+  @override
+  State<RegisterPage> createState() => _RegisterPageState();
+}
+
+class _RegisterPageState extends State<RegisterPage> {
+  final RegisterController registerController = RegisterController();
+
+  String firstNameError = '';
+  String lastNameError = '';
+  String emailError = '';
+  String passwordError = '';
+  String confirmPasswordError = '';
+
+  @override
+  void dispose() {
+    registerController.dispose();
+    super.dispose();
+  }
+
+  void handleRegister() {
+    final errors = registerController.register();
+
+    setState(() {
+      firstNameError = errors['firstName'] ?? '';
+      lastNameError = errors['lastName'] ?? '';
+      emailError = errors['email'] ?? '';
+      passwordError = errors['password'] ?? '';
+      confirmPasswordError = errors['confirmPassword'] ?? '';
+    });
+
+    if (errors.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Inscription réussie")));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 40),
+
+              const Text(
+                'Créez votre compte',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 30),
+
+              // Prénom
+              CustomInput(
+                label: "Prénom",
+                controller: registerController.firstNameController,
+                keyboardType: TextInputType.text,
+                autocorrect: false,
+              ),
+
+              if (firstNameError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    firstNameError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+
+              const SizedBox(height: 20),
+
+              // Nom
+              CustomInput(
+                label: "Nom",
+                controller: registerController.lastNameController,
+                keyboardType: TextInputType.text,
+                autocorrect: false,
+              ),
+
+              if (lastNameError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    lastNameError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+
+              const SizedBox(height: 20),
+
+              // Email
+              CustomInput(
+                label: "Email",
+                controller: registerController.emailController,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+              ),
+
+              if (emailError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    emailError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+
+              const SizedBox(height: 20),
+
+              // Mot de passe
+              CustomInput(
+                label: "Mot de passe",
+                controller: registerController.passwordController,
+                obscureText: true,
+              ),
+
+              if (passwordError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    passwordError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+
+              const SizedBox(height: 20),
+
+              // Confirmer le mot de passe
+              CustomInput(
+                label: "Confirmer le mot de passe",
+                controller: registerController.confirmPasswordController,
+                obscureText: true,
+              ),
+
+              if (confirmPasswordError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    confirmPasswordError,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+
+              const SizedBox(height: 30),
+
+              CustomButton(text: "Créer un compte", onPressed: handleRegister),
+              const SizedBox(height: 30),
+
+              Center(
+                child: RichText(
+                  text: TextSpan(
+                    text: "J'ai déjà un compte 😊 ",
+                    style: const TextStyle(color: Colors.black),
+                    children: [
+                      TextSpan(
+                        text: "Je me connecte",
+                        style: const TextStyle(
+                          color: Color.fromARGB(255, 135, 47, 194),
+                          fontWeight: FontWeight.bold,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            Navigator.pop(context);
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
