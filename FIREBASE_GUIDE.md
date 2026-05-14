@@ -8,8 +8,9 @@
 
 1. [Commandes exécutées](#commandes-exécutées)
 2. [Résultats de la configuration](#résultats-de-la-configuration)
-3. [Étapes Firebase Console](#étapes-firebase-console)
-4. [Firestore Database](#firestore-database)
+3. [Exécution sans exposer les clés](#exécution-sans-exposer-les-clés)
+4. [Étapes Firebase Console](#étapes-firebase-console)
+5. [Firestore Database](#firestore-database)
 
 ---
 
@@ -98,6 +99,51 @@ flutter pub add cloud_firestore
 - `firebase_core` (4.8.0)
 - `firebase_auth` (déjà présent)
 - `cloud_firestore` (6.4.0)
+
+---
+
+## Exécution sans exposer les clés
+
+Le dépôt ne versionne plus les clés API Firebase.
+
+`lib/firebase_options.dart` attend maintenant ces variables au lancement :
+
+- `FIREBASE_WEB_API_KEY`
+- `FIREBASE_ANDROID_API_KEY`
+- `FIREBASE_IOS_API_KEY`
+
+Notes :
+
+- Windows réutilise `FIREBASE_WEB_API_KEY`
+- macOS réutilise `FIREBASE_IOS_API_KEY`
+
+### Exemple pour Android
+
+```bash
+flutter run \
+  --dart-define=FIREBASE_ANDROID_API_KEY=VOTRE_CLE_ANDROID
+```
+
+### Exemple pour Web
+
+```bash
+flutter run -d chrome \
+  --dart-define=FIREBASE_WEB_API_KEY=VOTRE_CLE_WEB
+```
+
+### Exemple pour iOS
+
+```bash
+flutter run -d ios \
+  --dart-define=FIREBASE_IOS_API_KEY=VOTRE_CLE_IOS
+```
+
+### Important
+
+Les anciennes clés déjà poussées sur GitHub doivent quand même être :
+
+- restreintes ou régénérées dans Google Cloud / Firebase
+- puis marquées comme résolues dans l’alerte GitHub
 
 ---
 
