@@ -1,17 +1,33 @@
-# my_app
+# Auth Flutter + Firebase
 
-A new Flutter project.
+Application **Flutter** d'authentification adossée à **Firebase** : inscription, connexion et déconnexion, avec profils stockés dans **Cloud Firestore**.
 
-## Getting Started
+## Fonctionnalités
 
-This project is a starting point for a Flutter application.
+- **Inscription / connexion** par e-mail et mot de passe (Firebase Auth).
+- Écrans dédiés : `login_screen`, `register_screen`, `home_screen`.
+- Architecture propre : `controllers/` (login, register), `services/auth_service.dart`, widgets réutilisables (`custom_input`, `custom_button`).
+- **Cloud Firestore** pour les données utilisateur.
 
-A few resources to get you started if this is your first Flutter project:
+## Stack
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Flutter · Dart · Firebase Auth · Cloud Firestore
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Démarrage
+
+```bash
+flutter pub get
+# Configurer Firebase (fichier firebase_options.dart déjà présent via FlutterFire CLI)
+flutter run
+```
+
+> Nécessite un projet Firebase configuré (Auth e-mail/mot de passe activée + Firestore).
+
+---
+
+## 👤 Auteur
+
+Développé par **Mahamane Korobara**, développeur full-stack.
+
+- 🌐 Portfolio & blog technique : **[sahelstack.tech](https://www.sahelstack.tech)**
+- 💼 GitHub : [@Mahamane-Korobara](https://github.com/Mahamane-Korobara)

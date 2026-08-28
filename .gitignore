@@ -46,3 +46,7 @@ app.*.map.json
 
 # Local Firebase config
 /android/app/google-services.json
+.claude/
+.codex/
+CLAUDE.md
+AGENTS.md
